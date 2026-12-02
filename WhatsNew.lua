@@ -2,9 +2,13 @@
 -- edit the changelog and re-run the tool.
 local _, ns = ...
 ns.WhatsNew = {
-    { title = "Changelog: 0.6.7.9", groups = {
+    { title = "Changelog: 0.6.8", groups = {
         { name = "Added", entries = {
-            { text = "A Reserved Words page under Settings lists words your tongue never translates and words your accent never respells, so everyone reads them as you typed them." },
+            { text = "See when nearby Glyphic users are typing, in a floating list or above their nameplates, with its own Typing Indicator settings page." },
+            { text = "OruSkyes joins the contributors on the About tab, for suggesting Reserved Words." },
+        } },
+        { name = "Changed", entries = {
+            { text = "The walkup button opens with a lead-in like \"You know...\", then says the thought on your next click; right-click leaves it unfinished." },
         } },
     } },
 }
