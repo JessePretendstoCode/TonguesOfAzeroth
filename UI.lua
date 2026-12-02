@@ -2078,7 +2078,7 @@ function V.homeTabText(which)
         .. "Feel free to whisper me in game with any questions or feedback!", 8)
     add("GameFontNormalLarge", "Contributors", 18)
     add("GameFontHighlight", table.concat({ "Bockses", "Tirasa", "Rhysi",
-        "RizTheHuntress", "xxglitch404xx", "Andrey_IMN", "Ralof_le_roux", "KikeruTV" },
+        "RizTheHuntress", "xxglitch404xx", "Andrey_IMN", "Ralof_le_roux", "OruSkyes" },
         "  |cff8a7a5a\194\183|r  "), 8)
     add("GameFontDisableSmall", "Formerly Tongues of Azeroth.", 16)
     return lines
