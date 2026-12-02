@@ -322,7 +322,8 @@ Compat.canSendAddonMessage = (type(rawSendAddon) == "function")
 
 function Compat.SendAddonMessage(prefix, message, channel, target)
     if type(rawSendAddon) ~= "function" then return end
-    if channel == "WHISPER" and target then
+    -- WHISPER takes a name, CHANNEL a channel number.
+    if target ~= nil and (channel == "WHISPER" or channel == "CHANNEL") then
         rawSendAddon(prefix, message, channel, target)
     else
         rawSendAddon(prefix, message, channel)

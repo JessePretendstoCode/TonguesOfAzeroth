@@ -4051,6 +4051,7 @@ local function usage()
     Print("  |cffffff00/glyphic cast test [spell]|r  - show what a spell would say (sends nothing)")
     Print("  |cffffff00/glyphic cast status|r  - settings, plus whether chat is blocked right now")
     Print("  |cffffff00/glyphic walkup [show|hide|reset]|r  - think out loud in /say a line at a time, show/hide its button, or drop an unfinished one")
+    Print("  |cffffff00/glyphic typing [on|off|test]|r  - show nearby players when you're typing, or preview who's-typing to move it")
     Print("  |cffffff00/glyphic say <text>|r  - say a translated line once")
     Print("  |cffffff00/glyphic yell <text>|r  - yell a translated line once")
     Print("  |cffffff00/glyphic p <text>|r  - preview a translation (only you see it)")
@@ -4117,6 +4118,8 @@ local function handleSlash(input)
         voiceCommand(rest)
     elseif cmd == "walkup" then
         if ns.Walkup then ns.Walkup.Command(rest) end
+    elseif cmd == "typing" then
+        if ns.Typing then ns.Typing.Command(rest) end
     elseif cmd == "favonly" then
         migrateDB()
         local db = GlyphicDB

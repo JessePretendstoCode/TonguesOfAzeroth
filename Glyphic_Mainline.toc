@@ -37,6 +37,7 @@ Game.lua
 Toast.lua
 Update.lua
 Walkup.lua
+Typing.lua
 Scan.lua
 WhatsNew.lua
 UI.lua

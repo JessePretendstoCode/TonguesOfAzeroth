@@ -687,6 +687,7 @@ local function layoutMainWidgetLock()
         V.generalPanel._lastChild = upd.row
     end
     if V.walkupEraRow then V.generalPanel._lastChild = V.walkupEraRow end
+    if V.typingShowRow then V.generalPanel._lastChild = V.typingShowRow end
 end
 
 function V.RefreshGeneral()
@@ -706,6 +707,14 @@ function V.RefreshGeneral()
         local v = W.GetEraSetting()
         local text = W.ERAS[v] or ("This client: " .. W.ERAS[W.ClientEra()])
         V.walkupEraDropdown:SetSelected(v, text)
+    end
+    if V.typingShareCheck and ns.Typing then
+        local T = ns.Typing
+        V.typingShareCheck:SetChecked(T.Sharing())
+        local show = T.GetShow()
+        for _, o in ipairs(T.SHOW_OPTIONS) do
+            if o.value == show then V.typingShowDropdown:SetSelected(o.value, o.text) end
+        end
     end
     layoutMainWidgetLock()
     V.sizePage(V.generalPanel)
@@ -1798,7 +1807,7 @@ do
     ForeverUI.elements = type(ForeverUI.elements) == "table" and ForeverUI.elements or {}
     table.insert(ForeverUI.elements, {
         key = "glyphic", label = "Glyphic",
-        frames = { "TonguesOfAzerothLangWidget", "GlyphicWalkupButton" },
+        frames = { "TonguesOfAzerothLangWidget", "GlyphicWalkupButton", "GlyphicTypingFrame" },
         visible = { idle = true, resting = true },
     })
     ForeverUI.revision = (tonumber(ForeverUI.revision) or 0) + 1
@@ -2354,7 +2363,30 @@ function V.BuildGeneral()
         if ns.Walkup then ns.Walkup.SetEra(value) end
         V.RefreshGeneral()
     end
-    panel._lastChild = V.walkupEraRow
+
+    local typingHeader = sectionHeader(content, "Typing indicator")
+    typingHeader:SetPoint("TOPLEFT", V.walkupEraRow, "BOTTOMLEFT", 0, -20)
+    V.typingShareCheck = Compat.CheckRow(content, "Let others see when you're typing",
+        "While you type in /say, /emote, /yell or your group's chat, other Glyphic "
+        .. "users within about 40 yards (or in your group) see that you are. Never "
+        .. "what you type, and never for whispers.")
+    Compat.PlaceRow(V.typingShareCheck.row, typingHeader, content, 0, 8)
+    V.typingShareCheck:SetScript("OnClick", function(self)
+        if ns.Typing then ns.Typing.SetSharing(self:GetChecked()) end
+    end)
+    V.typingShowRow = Compat.OptionRow(content, "Show who's typing",
+        "Where you see other Glyphic users typing. |cffffd200Above nameplates|r "
+        .. "needs friendly nameplates switched on in the game's own settings. "
+        .. "Type |cffffff00/glyphic typing test|r to see the list and drag it into place.")
+    Compat.PlaceRow(V.typingShowRow, V.typingShareCheck.row, content)
+    V.typingShowDropdown = Compat.CreateDropdown(content, 200)
+    V.typingShowRow:Attach(V.typingShowDropdown, 200)
+    if ns.Typing then V.typingShowDropdown:SetItems(ns.Typing.SHOW_OPTIONS) end
+    V.typingShowDropdown.onSelect = function(value)
+        if ns.Typing then ns.Typing.SetShow(value) end
+        V.RefreshGeneral()
+    end
+    panel._lastChild = V.typingShowRow
     layoutMainWidgetLock()
 
     panel.refresh = V.RefreshGeneral
