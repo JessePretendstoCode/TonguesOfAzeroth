@@ -16,10 +16,18 @@ local Compat = ns.Compat
     thought smashed together. A pairing nobody has written for yet still
     has its race and class lines to draw on.
 
+    A walkup is said in beats, one per click: a lead-in ("You know...")
+    from LEADINS, then the thought. The button reads "Go on..." while one
+    is pending, so the player chooses each next line and when it goes;
+    right-click drops it. A shipped entry may be a list of strings, which
+    makes it a monologue of that many beats after the lead-in.
+
     It is only ever sent from a click, a keybind or a macro. SAY needs a
     hardware event on every client, so there is no timer here and must not
-    be one; nor may a line wait for some later keypress to ride out on.
-    The player picks the moment, so nothing here looks for who is nearby.
+    be one; nor may a line wait for some unrelated keypress to ride out on.
+    A pending beat waits, indefinitely, for a click on the button that says
+    it will speak it. The player picks the moment, so nothing here looks
+    for who is nearby.
 
     A line that leans on a later expansion carries that era (CATA "..."),
     and is left out while the player's chosen era is earlier: a dwarf on a
@@ -44,6 +52,25 @@ local function since(era)
     return function(text) return { text = text, era = era } end
 end
 local WRATH, CATA, MISTS, LEGION, BFA = since(3), since(4), since(5), since(7), since(8)
+
+-- The first beat of every walkup. Each has to lean into whatever statement
+-- follows, so none of them ends mid-clause ("Have you ever noticed...")
+-- or names a topic the next line might not be about. Plain English: the
+-- accent and tongue shape them like anything else said.
+Walkup.LEADINS = {
+    "You know...",
+    "I've been thinking...",
+    "Funny thing...",
+    "Can I tell you something?",
+    "Between you and me...",
+    "Don't laugh, but...",
+    "Here's a thought...",
+    "Something's been on my mind...",
+    "Truth be told...",
+    "I'll say this much...",
+    "Hm. You know what?",
+    "Odd thing to say, but...",
+}
 
 -- Keyed by UnitRace's second return, the client's file string.
 Walkup.RACES = {
@@ -855,12 +882,13 @@ function Walkup.Era()
     return Walkup.ClientEra()
 end
 
--- The lines of `pool` that belong to `era`, as plain text; nil if none do.
+-- The lines of `pool` that belong to `era`, as plain text (or, for a
+-- monologue, a list of it); nil if none do.
 local function inEra(pool, era)
     if not pool then return nil end
     local out = {}
     for _, line in ipairs(pool) do
-        if type(line) == "string" then
+        if type(line) == "string" or line[1] then
             out[#out + 1] = line
         elseif line.era <= era then
             out[#out + 1] = line.text
@@ -915,16 +943,44 @@ function Walkup.Compose(rand)
     return nil
 end
 
-function Walkup.Speak()
+-- The beats still to say, in order; nil when no walkup is under way.
+local pending
+local refreshButton
+
+function Walkup.IsPending() return pending ~= nil end
+
+-- The beat the next click will say, or nil if it would start a new walkup.
+function Walkup.NextBeat() return pending and pending[1] end
+
+function Walkup.Reset()
+    pending = nil
+    if refreshButton then refreshButton() end
+end
+
+-- Say the next beat: a lead-in when nothing is under way, otherwise the
+-- line it was leading into. Returns what went out.
+function Walkup.Speak(rand)
     if Compat.InChatLockdown() then
         ns.Print("chat is locked during this encounter, so your walkup stays unsaid.")
         return nil
     end
-    local text = Walkup.Compose()
-    if not text then
-        ns.Print("there are no walkup lines for your race or class yet.")
-        return nil
+    if not pending then
+        rand = rand or math.random
+        local thought = Walkup.Compose(rand)
+        if not thought then
+            ns.Print("there are no walkup lines for your race or class yet.")
+            return nil
+        end
+        pending = { pick(Walkup.LEADINS, "lead", rand) }
+        if type(thought) == "table" then
+            for i = 1, #thought do pending[#pending + 1] = thought[i] end
+        else
+            pending[2] = thought
+        end
     end
+    local text = table.remove(pending, 1)
+    if not pending[1] then pending = nil end
+    if refreshButton then refreshButton() end
     return ns.SayInCharacter(text)
 end
 
@@ -932,6 +988,7 @@ end
 --  The floating button
 --=========================================================================--
 local button
+Walkup.START_LABEL, Walkup.CONTINUE_LABEL = "Start a Walkup", "Go on..."
 
 local function savePosition()
     local point, _, relPoint, x, y = button:GetPoint()
@@ -954,7 +1011,14 @@ local function showTooltip(owner)
             .. " has lines so far.", 0.8, 0.8, 0.5, true)
     end
     GameTooltip:AddLine(" ")
-    GameTooltip:AddLine("|cffffffffClick|r  Say a walkup line", 1, 1, 1)
+    local nextBeat = Walkup.NextBeat()
+    if nextBeat then
+        GameTooltip:AddLine("Next: |cffffffff" .. nextBeat .. "|r", 1, 0.82, 0, true)
+        GameTooltip:AddLine("|cffffffffClick|r  Go on", 1, 1, 1)
+        GameTooltip:AddLine("|cffffffffRight-click|r  Leave the thought unfinished", 1, 1, 1)
+    else
+        GameTooltip:AddLine("|cffffffffClick|r  Start a walkup, then click again to go on", 1, 1, 1)
+    end
     local key = GetBindingKey and GetBindingKey("GLYPHIC_WALKUP")
     if key then GameTooltip:AddLine("|cffffffffKeybind|r  " .. key, 1, 1, 1) end
     GameTooltip:AddLine("|cffffffffDrag|r  Move (unlock the bar in options)", 0.7, 0.7, 0.7)
@@ -964,12 +1028,15 @@ end
 local function build()
     if button then return button end
     local b = CreateFrame("Button", "GlyphicWalkupButton", UIParent)
-    Compat.PanelButton(b, "Walkup Helper", 116, 22, "GameFontNormalSmall")
+    Compat.PanelButton(b, Walkup.START_LABEL, 116, 22, "GameFontNormalSmall")
     b:SetFrameStrata("MEDIUM")
     b:SetClampedToScreen(true)
     b:SetMovable(true)
     b:RegisterForDrag("LeftButton")
-    b:SetScript("OnClick", function() Walkup.Speak() end)
+    b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    b:SetScript("OnClick", function(_, mouseButton)
+        if mouseButton == "RightButton" then Walkup.Reset() else Walkup.Speak() end
+    end)
     b:SetScript("OnDragStart", function(self)
         if GlyphicDB and GlyphicDB.widget and GlyphicDB.widget.locked then return end
         self:StartMoving()
@@ -983,6 +1050,16 @@ local function build()
     button = b
     Walkup._button = b
     return b
+end
+
+-- The label says what the next click does, and an open tooltip follows it,
+-- since the cursor is still on the button that just changed.
+refreshButton = function()
+    if not button then return end
+    button.text:SetText(pending and Walkup.CONTINUE_LABEL or Walkup.START_LABEL)
+    if GameTooltip and GameTooltip.IsOwned and GameTooltip:IsOwned(button) then
+        showTooltip(button)
+    end
 end
 
 function Walkup.Refresh()
@@ -1016,6 +1093,8 @@ function Walkup.Command(rest)
         ns.Print("walkup button hidden.")
     elseif arg == "toggle" then
         Walkup.SetShown(not Walkup.IsShown())
+    elseif arg == "reset" or arg == "stop" then
+        Walkup.Reset()
     else
         Walkup.Speak()
     end

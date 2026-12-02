@@ -2913,7 +2913,7 @@ BINDING_HEADER_TONGUESOFAZEROTH = "Glyphic"
 BINDING_NAME_TONGUESOFAZEROTH_TOGGLE_IC = "Speak in character (toggle)"
 BINDING_NAME_TONGUESOFAZEROTH_NEXT_LANG = "Next language"
 BINDING_NAME_TONGUESOFAZEROTH_PREV_LANG = "Previous language"
-BINDING_NAME_GLYPHIC_WALKUP = "Say a walkup line"
+BINDING_NAME_GLYPHIC_WALKUP = "Start or continue a walkup"
 
 local setEnabled = ns.SetInCharacter
 
@@ -4050,7 +4050,7 @@ local function usage()
     Print("  |cffffff00/glyphic cast on|off|r  - toggle spell phrases")
     Print("  |cffffff00/glyphic cast test [spell]|r  - show what a spell would say (sends nothing)")
     Print("  |cffffff00/glyphic cast status|r  - settings, plus whether chat is blocked right now")
-    Print("  |cffffff00/glyphic walkup [show|hide]|r  - think out loud in /say, or show/hide its button")
+    Print("  |cffffff00/glyphic walkup [show|hide|reset]|r  - think out loud in /say a line at a time, show/hide its button, or drop an unfinished one")
     Print("  |cffffff00/glyphic say <text>|r  - say a translated line once")
     Print("  |cffffff00/glyphic yell <text>|r  - yell a translated line once")
     Print("  |cffffff00/glyphic p <text>|r  - preview a translation (only you see it)")

@@ -2329,7 +2329,8 @@ function V.BuildGeneral()
 
     V.walkupCheck = Compat.CheckRow(content, "Show walkup button",
         "A button that has your character think out loud in /say, shaped by "
-        .. "their race and class, as a hook for anyone nearby. "
+        .. "their race and class, as a hook for anyone nearby. One click opens "
+        .. "with a lead-in like \"You know...\", the next says the thought. "
         .. "It also has a keybind and /glyphic walkup.")
     Compat.PlaceRow(V.walkupCheck.row, V.updateCheck.row, content)
     V.walkupCheck:SetScript("OnClick", function(self)
