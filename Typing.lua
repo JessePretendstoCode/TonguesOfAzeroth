@@ -52,6 +52,36 @@ Typing.SHOW_OPTIONS = {
     { value = "both",   text = "Both" },
     { value = "off",    text = "Off" },
 }
+Typing.BACKGROUND_OPTIONS = {
+    { value = "tooltip", text = "Tooltip" },
+    { value = "bronze",  text = "Bronze" },
+    { value = "none",    text = "None" },
+}
+Typing.PLATE_TEXT_OPTIONS = {
+    { value = "words", text = "typing..." },
+    { value = "name",  text = "Name is typing..." },
+    { value = "dots",  text = "Dots only" },
+}
+Typing.COLOR_OPTIONS = {
+    { value = "chat",   text = "Chat colour" },
+    { value = "class",  text = "Class colour" },
+    { value = "custom", text = "One colour" },
+}
+
+-- Every display setting, with its default and the range or choices it takes.
+local SETTINGS = {
+    groupShare  = { default = true },
+    background  = { default = "tooltip", options = Typing.BACKGROUND_OPTIONS },
+    bgAlpha     = { default = 90, min = 0, max = 100 },
+    fontSize    = { default = 11, min = 8, max = 20 },
+    locked      = { default = false },
+    plateText   = { default = "words", options = Typing.PLATE_TEXT_OPTIONS },
+    plateSize   = { default = 11, min = 8, max = 20 },
+    plateOffset = { default = 4, min = 0, max = 40 },
+    nameColor   = { default = "chat", options = Typing.COLOR_OPTIONS },
+}
+Typing.SETTINGS = SETTINGS
+Typing.DEFAULT_COLOR = { r = 1, g = 0.82, b = 0 }
 
 local function now() return (GetTime and GetTime()) or 0 end
 
@@ -65,7 +95,56 @@ local function db()
     if type(t) ~= "table" then t = {}; GlyphicDB.typing = t end
     if t.share == nil then t.share = true end
     if t.show == nil then t.show = "frame" end
+    if t.locked == nil then
+        -- The list followed the language bar's lock before it had its own.
+        local w = GlyphicDB.widget
+        t.locked = type(w) == "table" and w.locked and true or false
+    end
+    for key, s in pairs(SETTINGS) do
+        if t[key] == nil then t[key] = s.default end
+    end
+    if type(t.color) ~= "table" then
+        local c = Typing.DEFAULT_COLOR
+        t.color = { r = c.r, g = c.g, b = c.b }
+    end
     return t
+end
+
+function Typing.Get(key) return db()[key] end
+
+local refresh, applyStyle
+
+-- Stores one display setting, refusing a value outside its range or choices.
+function Typing.Set(key, value)
+    local s = SETTINGS[key]
+    if not s then return false end
+    if s.options then
+        local found = false
+        for _, o in ipairs(s.options) do if o.value == value then found = true end end
+        if not found then return false end
+    elseif s.min then
+        value = tonumber(value)
+        if not value then return false end
+        value = math.max(s.min, math.min(s.max, math.floor(value + 0.5)))
+    else
+        value = value and true or false
+    end
+    db()[key] = value
+    if key == "groupShare" and not value then Typing.Stop() end
+    if applyStyle then applyStyle() end
+    if refresh then refresh() end
+    return true
+end
+
+function Typing.GetColor()
+    local c = db().color
+    return c.r, c.g, c.b
+end
+
+function Typing.SetColor(r, g, b)
+    local c = db().color
+    c.r, c.g, c.b = tonumber(r) or c.r, tonumber(g) or c.g, tonumber(b) or c.b
+    if refresh then refresh() end
 end
 
 function Typing.Sharing() return db().share and true or false end
@@ -201,6 +280,7 @@ function Typing.OnInput(text, chatType, userInput)
     local kind = KINDS[chatType]
     local typing = Typing.Sharing() and kind ~= nil and type(text) == "string"
         and text:find("%S") ~= nil and not text:find("^%s*/")
+        and (PUBLIC[kind] or db().groupShare)
     if not typing then return Typing.Stop() end
     if not userInput then return end
     local t = now()
@@ -246,7 +326,6 @@ end
 --=========================================================================--
 local typists = {}      -- [sender] = { kind =, seen = }
 Typing._typists = typists
-local refresh
 
 local function baseName(name) return (name:gsub("%-.*$", "")) end
 local function firstName(name) return name:match("^(%S+)") end
@@ -352,6 +431,36 @@ local function hex(r, g, b)
         math.floor(b * 255 + 0.5))
 end
 
+-- A class is known for groupmates (UnitClass takes their name) and for anyone
+-- Names.lua has seen speak; for anyone else the chat colour stands in.
+local function classHex(sender)
+    local C = ns.Colors
+    if not (C and C.ClassHex) then return nil end
+    local base = baseName(sender)
+    local class = ns.Names and ns.Names.ClassOf and ns.Names.ClassOf(base)
+    if not class and UnitClass then
+        local ok, _, file = pcall(UnitClass, base)
+        if ok and not secret(file) then class = file end
+    end
+    return C.ClassHex(class)
+end
+
+function Typing.NameHex(entry)
+    local mode = db().nameColor
+    if mode == "custom" then return hex(Typing.GetColor()) end
+    if mode == "class" then
+        local h = classHex(entry.sender)
+        if h then return h end
+    end
+    return hex(kindColor(entry.kind))
+end
+
+local function setSize(fs, size)
+    if not (fs.GetFont and fs.SetFont) then return end
+    local path, _, flags = fs:GetFont()
+    if path then fs:SetFont(path, size, flags) end
+end
+
 local dots = 3
 local function dotText() return ("."):rep(dots) end
 
@@ -373,18 +482,16 @@ local function buildFrame()
     f:EnableMouse(true)
     f:RegisterForDrag("LeftButton")
     f:SetScript("OnDragStart", function(self)
-        if GlyphicDB and GlyphicDB.widget and GlyphicDB.widget.locked then return end
+        if db().locked then return end
         self:StartMoving()
     end)
     f:SetScript("OnDragStop", function(self)
         self:StopMovingOrSizing()
         savePosition(self)
     end)
-    Compat.Backdrop(f, "tooltip")
     f.lines = {}
     for i = 1, Typing.MAX_LINES do
         local fs = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        fs:SetPoint("TOPLEFT", 10, -8 - (i - 1) * 14)
         fs:SetJustifyH("LEFT")
         f.lines[i] = fs
     end
@@ -394,12 +501,40 @@ local function buildFrame()
     f:Hide()
     frame = f
     Typing._frame = f
+    applyStyle()
     return f
 end
 
+local function pitch() return db().fontSize + 4 end
+
+applyStyle = function()
+    local f = frame
+    if not f then return end
+    local t = db()
+    if t.background == "none" then
+        if f.SetBackdrop then f:SetBackdrop(nil) end
+    else
+        local a = t.bgAlpha / 100
+        Compat.Backdrop(f, t.background, 0.05, 0.05, 0.07, a)
+        if f.SetBackdropBorderColor then f:SetBackdropBorderColor(1, 1, 1, a) end
+    end
+    for i, fs in ipairs(f.lines) do
+        setSize(fs, t.fontSize)
+        fs:ClearAllPoints()
+        fs:SetPoint("TOPLEFT", 10, -8 - (i - 1) * pitch())
+    end
+end
+
+function Typing.ResetPosition()
+    local t = db()
+    t.point, t.relPoint, t.x, t.y = nil, nil, nil, nil
+    local f = buildFrame()
+    f:ClearAllPoints()
+    f:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", 30, 260)
+end
+
 local function lineFor(entry)
-    local r, g, b = kindColor(entry.kind)
-    return "|cff" .. hex(r, g, b) .. Typing.DisplayName(entry.sender) .. "|r is typing" .. dotText()
+    return "|cff" .. Typing.NameHex(entry) .. Typing.DisplayName(entry.sender) .. "|r is typing" .. dotText()
 end
 
 local function drawFrame(list)
@@ -420,7 +555,7 @@ local function drawFrame(list)
             fs:Hide()
         end
     end
-    f:SetSize(math.ceil(width), 16 + n * 14)
+    f:SetSize(math.ceil(width), 16 + n * pitch())
     f:Show()
 end
 
@@ -447,11 +582,21 @@ local function plateLabel(plate)
     local l = labels[plate]
     if l then return l end
     l = CreateFrame("Frame", nil, UIParent)
-    l:SetSize(120, 16)
+    l:SetSize(160, 16)
     l.text = l:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     l.text:SetPoint("BOTTOM", 0, 0)
     labels[plate] = l
     return l
+end
+
+function Typing.PlateText(entry)
+    local t = db()
+    local open = "|cff" .. Typing.NameHex(entry)
+    if t.plateText == "dots" then return open .. dotText() .. "|r" end
+    if t.plateText == "name" then
+        return open .. Typing.DisplayName(entry.sender) .. " is typing" .. dotText() .. "|r"
+    end
+    return open .. "typing" .. dotText() .. "|r"
 end
 
 local function drawPlates(list)
@@ -469,9 +614,9 @@ local function drawPlates(list)
                     local l = plateLabel(plate)
                     l:ClearAllPoints()
                     -- A forbidden plate refuses the anchor; it then simply has no label.
-                    if pcall(l.SetPoint, l, "BOTTOM", plate, "TOP", 0, 4) then
-                        local r, g, b = kindColor(entry.kind)
-                        l.text:SetText("|cff" .. hex(r, g, b) .. "typing" .. dotText() .. "|r")
+                    if pcall(l.SetPoint, l, "BOTTOM", plate, "TOP", 0, db().plateOffset) then
+                        setSize(l.text, db().plateSize)
+                        l.text:SetText(Typing.PlateText(entry))
                         l:Show()
                     end
                     break
@@ -556,7 +701,7 @@ function Typing.Command(rest)
         ns.Print("|cffffff00/glyphic typing on|off|r - let others see when you're typing; "
             .. "|cffffff00/glyphic typing test|r - show the list to move it.")
     end
-    if ns.RefreshGeneralPanel then ns.RefreshGeneralPanel() end
+    if ns.RefreshTypingPanel then ns.RefreshTypingPanel() end
 end
 
 --=========================================================================--

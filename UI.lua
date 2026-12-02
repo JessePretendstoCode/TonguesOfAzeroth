@@ -687,7 +687,6 @@ local function layoutMainWidgetLock()
         V.generalPanel._lastChild = upd.row
     end
     if V.walkupEraRow then V.generalPanel._lastChild = V.walkupEraRow end
-    if V.typingShowRow then V.generalPanel._lastChild = V.typingShowRow end
 end
 
 function V.RefreshGeneral()
@@ -707,14 +706,6 @@ function V.RefreshGeneral()
         local v = W.GetEraSetting()
         local text = W.ERAS[v] or ("This client: " .. W.ERAS[W.ClientEra()])
         V.walkupEraDropdown:SetSelected(v, text)
-    end
-    if V.typingShareCheck and ns.Typing then
-        local T = ns.Typing
-        V.typingShareCheck:SetChecked(T.Sharing())
-        local show = T.GetShow()
-        for _, o in ipairs(T.SHOW_OPTIONS) do
-            if o.value == show then V.typingShowDropdown:SetSelected(o.value, o.text) end
-        end
     end
     layoutMainWidgetLock()
     V.sizePage(V.generalPanel)
@@ -2364,29 +2355,7 @@ function V.BuildGeneral()
         V.RefreshGeneral()
     end
 
-    local typingHeader = sectionHeader(content, "Typing indicator")
-    typingHeader:SetPoint("TOPLEFT", V.walkupEraRow, "BOTTOMLEFT", 0, -20)
-    V.typingShareCheck = Compat.CheckRow(content, "Let others see when you're typing",
-        "While you type in /say, /emote, /yell or your group's chat, other Glyphic "
-        .. "users within about 40 yards (or in your group) see that you are. Never "
-        .. "what you type, and never for whispers.")
-    Compat.PlaceRow(V.typingShareCheck.row, typingHeader, content, 0, 8)
-    V.typingShareCheck:SetScript("OnClick", function(self)
-        if ns.Typing then ns.Typing.SetSharing(self:GetChecked()) end
-    end)
-    V.typingShowRow = Compat.OptionRow(content, "Show who's typing",
-        "Where you see other Glyphic users typing. |cffffd200Above nameplates|r "
-        .. "needs friendly nameplates switched on in the game's own settings. "
-        .. "Type |cffffff00/glyphic typing test|r to see the list and drag it into place.")
-    Compat.PlaceRow(V.typingShowRow, V.typingShareCheck.row, content)
-    V.typingShowDropdown = Compat.CreateDropdown(content, 200)
-    V.typingShowRow:Attach(V.typingShowDropdown, 200)
-    if ns.Typing then V.typingShowDropdown:SetItems(ns.Typing.SHOW_OPTIONS) end
-    V.typingShowDropdown.onSelect = function(value)
-        if ns.Typing then ns.Typing.SetShow(value) end
-        V.RefreshGeneral()
-    end
-    panel._lastChild = V.typingShowRow
+    panel._lastChild = V.walkupEraRow
     layoutMainWidgetLock()
 
     panel.refresh = V.RefreshGeneral
@@ -2593,6 +2562,192 @@ function V.BuildReserved()
         lang.refresh()
         accent.refresh()
     end
+    panel.refresh = refresh
+    panel:SetScript("OnShow", refresh)
+    return panel
+end
+
+--=========================================================================--
+--  Typing Indicator panel
+--=========================================================================--
+-- A slider in a settings row: the value on the left, the bar at the right edge.
+function V.SliderRow(content, label, info, key, suffix)
+    local T = ns.Typing
+    local s = T.SETTINGS[key]
+    local row = Compat.OptionRow(content, label, info)
+    local holder = CreateFrame("Frame", nil, row)
+    holder:SetSize(230, 20)
+    row:Attach(holder, 230)
+    local slider = Compat.CreateSlider(holder, s.min, s.max, 1)
+    slider:SetPoint("RIGHT", holder, "RIGHT", -6, 0)
+    slider:SetWidth(170)
+    slider.valueText:ClearAllPoints()
+    slider.valueText:SetPoint("RIGHT", slider, "LEFT", -10, 0)
+    slider:SetScript("OnValueChanged", function(self, value)
+        value = math.floor(value + 0.5)
+        self.valueText:SetText(value .. (suffix or ""))
+        if not row.refreshing and T.Get(key) ~= value then T.Set(key, value) end
+    end)
+    function row.refresh()
+        row.refreshing = true
+        slider:SetValue(T.Get(key))
+        slider.valueText:SetText(T.Get(key) .. (suffix or ""))
+        row.refreshing = false
+    end
+    row.slider = slider
+    return row
+end
+
+function V.ChoiceRow(content, label, info, key, onSelect)
+    local T = ns.Typing
+    local options = key == "show" and T.SHOW_OPTIONS or T.SETTINGS[key].options
+    local row = Compat.OptionRow(content, label, info)
+    local dd = Compat.CreateDropdown(content, 200)
+    row:Attach(dd, 200)
+    dd:SetItems(options)
+    dd.onSelect = function(value)
+        if key == "show" then T.SetShow(value) else T.Set(key, value) end
+        if onSelect then onSelect() end
+    end
+    function row.refresh()
+        local v = key == "show" and T.GetShow() or T.Get(key)
+        for _, o in ipairs(options) do
+            if o.value == v then dd:SetSelected(o.value, o.text) end
+        end
+    end
+    row.dropdown = dd
+    return row
+end
+
+function V.BuildTyping()
+    local T = ns.Typing
+    local panel = Compat.CreateOptionsPanel("GlyphicTypingOptions")
+    panel.name = "Typing Indicator"
+    V.typingPanel = panel
+    local content = Compat.CreateScrollContent(panel, 700)
+    local rows = {}
+
+    local title = content:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
+    title:SetPoint("TOPLEFT", 16, -16)
+    title:SetText("Typing Indicator")
+    panel.pageInfo = "Shows when another Glyphic user nearby is in the middle of writing, "
+        .. "so you know to wait for them. Only the fact that someone is typing is sent, "
+        .. "never the words."
+    if not T then return panel end
+
+    local function refresh()
+        if V.typingShareCheck then
+            V.typingShareCheck:SetChecked(T.Sharing())
+            V.typingGroupCheck:SetChecked(T.Get("groupShare") and true or false)
+            V.typingLockCheck:SetChecked(T.Get("locked") and true or false)
+            if V.typingGroupCheck.SetEnabled then V.typingGroupCheck:SetEnabled(T.Sharing()) end
+        end
+        for _, row in ipairs(rows) do row.refresh() end
+        if V.typingSwatch then
+            local r, g, b = T.GetColor()
+            Compat.SolidTexture(V.typingSwatch.icon, r, g, b, 1)
+            local custom = T.Get("nameColor") == "custom"
+            V.typingSwatch:SetEnabled(custom)
+            V.typingSwatch:SetAlpha(custom and 1 or 0.4)
+        end
+        V.sizePage(panel)
+    end
+    ns.RefreshTypingPanel = refresh
+    local function add(row) rows[#rows + 1] = row; return row end
+
+    --  Sharing ---------------------------------------------------------------
+    local shareHeader = sectionHeader(content, "Sharing")
+    shareHeader:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -26)
+    V.typingShareCheck = Compat.CheckRow(content, "Let others see when you're typing",
+        "While you type in /say, /emote or /yell, other Glyphic users within about "
+        .. "40 yards see that you are. Never for whispers, guild chat or slash commands.")
+    Compat.PlaceRow(V.typingShareCheck.row, shareHeader, content, 0, 8)
+    V.typingShareCheck:SetScript("OnClick", function(self)
+        T.SetSharing(self:GetChecked())
+        refresh()
+    end)
+    V.typingGroupCheck = Compat.CheckRow(content, "Also in party and raid chat",
+        "Your group sees you typing in party, raid or instance chat, wherever they are.")
+    Compat.PlaceRow(V.typingGroupCheck.row, V.typingShareCheck.row, content, 20)
+    V.typingGroupCheck:SetScript("OnClick", function(self)
+        T.Set("groupShare", self:GetChecked())
+    end)
+
+    --  Showing ---------------------------------------------------------------
+    local showHeader = sectionHeader(content, "Showing")
+    showHeader:SetPoint("TOPLEFT", V.typingGroupCheck.row, "BOTTOMLEFT", -20, -20)
+    local showRow = add(V.ChoiceRow(content, "Show who's typing",
+        "|cffffd200Above nameplates|r needs friendly nameplates switched on in the "
+        .. "game's own settings.", "show"))
+    Compat.PlaceRow(showRow, showHeader, content, 0, 8)
+    local colorRow = add(V.ChoiceRow(content, "Name colour",
+        "|cffffd200Chat colour|r matches the channel they're typing in. "
+        .. "|cffffd200Class colour|r needs Glyphic to have seen their class, so "
+        .. "strangers fall back to the chat colour.", "nameColor", refresh))
+    Compat.PlaceRow(colorRow, showRow, content)
+
+    local swatchRow = Compat.OptionRow(content, "Your colour",
+        "Used when Name colour is set to |cffffd200One colour|r.")
+    Compat.PlaceRow(swatchRow, colorRow, content)
+    local swatch = CreateFrame("Button", nil, swatchRow)
+    Compat.IconButton(swatch, nil, 24)
+    swatchRow:Attach(swatch, 24)
+    V.typingSwatch = swatch
+    swatch:SetScript("OnClick", function()
+        local r, g, b = T.GetColor()
+        local opened = Compat.ShowColorPicker({
+            r = r, g = g, b = b,
+            onChange = function(nr, ng, nb) T.SetColor(nr, ng, nb); refresh() end,
+            onCancel = function(or_, og, ob) T.SetColor(or_, og, ob); refresh() end,
+        })
+        if not opened and ns.Print then ns.Print("No colour picker on this client.") end
+    end)
+
+    --  Floating list -----------------------------------------------------------
+    local listHeader = sectionHeader(content, "Floating list")
+    listHeader:SetPoint("TOPLEFT", swatchRow, "BOTTOMLEFT", 0, -20)
+    local bgRow = add(V.ChoiceRow(content, "Background", nil, "background"))
+    Compat.PlaceRow(bgRow, listHeader, content, 0, 8)
+    local alphaRow = add(V.SliderRow(content, "Background opacity", nil, "bgAlpha", "%"))
+    Compat.PlaceRow(alphaRow, bgRow, content)
+    local sizeRow = add(V.SliderRow(content, "Text size", nil, "fontSize"))
+    Compat.PlaceRow(sizeRow, alphaRow, content)
+    V.typingLockCheck = Compat.CheckRow(content, "Lock the list in place")
+    Compat.PlaceRow(V.typingLockCheck.row, sizeRow, content)
+    V.typingLockCheck:SetScript("OnClick", function(self)
+        T.Set("locked", self:GetChecked())
+    end)
+
+    local posRow = Compat.OptionRow(content, "Position",
+        "|cffffd200Preview|r shows the list with two made-up typists for ten "
+        .. "seconds, so you can see your settings and drag it where you want it.")
+    Compat.PlaceRow(posRow, V.typingLockCheck.row, content)
+    local buttons = CreateFrame("Frame", nil, posRow)
+    buttons:SetSize(206, 22)
+    posRow:Attach(buttons, 206)
+    local resetBtn = CreateFrame("Button", nil, buttons, "UIPanelButtonTemplate")
+    resetBtn:SetSize(100, 22)
+    resetBtn:SetPoint("RIGHT", buttons, "RIGHT", 0, 0)
+    resetBtn:SetText("Reset")
+    resetBtn:SetScript("OnClick", function() T.ResetPosition(); T.Preview() end)
+    local previewBtn = CreateFrame("Button", nil, buttons, "UIPanelButtonTemplate")
+    previewBtn:SetSize(100, 22)
+    previewBtn:SetPoint("RIGHT", resetBtn, "LEFT", -6, 0)
+    previewBtn:SetText("Preview")
+    previewBtn:SetScript("OnClick", function() T.Preview() end)
+    V.typingPreviewButton, V.typingResetButton = previewBtn, resetBtn
+
+    --  Nameplates ------------------------------------------------------------
+    local plateHeader = sectionHeader(content, "Nameplates")
+    plateHeader:SetPoint("TOPLEFT", posRow, "BOTTOMLEFT", 0, -20)
+    local plateTextRow = add(V.ChoiceRow(content, "Label", nil, "plateText"))
+    Compat.PlaceRow(plateTextRow, plateHeader, content, 0, 8)
+    local plateSizeRow = add(V.SliderRow(content, "Text size", nil, "plateSize"))
+    Compat.PlaceRow(plateSizeRow, plateTextRow, content)
+    local offsetRow = add(V.SliderRow(content, "Height above the nameplate", nil, "plateOffset"))
+    Compat.PlaceRow(offsetRow, plateSizeRow, content)
+
+    panel._lastChild = offsetRow
     panel.refresh = refresh
     panel:SetScript("OnShow", refresh)
     return panel
@@ -5990,6 +6145,7 @@ local function BuildPanels()
     BuildChatPanel()
     Compat.AddPage(chatPanel, chatPanel.name, "Settings")
     Compat.AddPage(V.BuildImmersion(), "Immersion", "Settings")
+    Compat.AddPage(V.BuildTyping(), "Typing Indicator", "Settings")
     Compat.AddPage(V.BuildReserved(), "Reserved Words", "Settings")
     Compat.AddPage(V.BuildAdvanced(), "Advanced", "Settings")
     -- Last on purpose: it is the page you reach for once, before a beta ends
