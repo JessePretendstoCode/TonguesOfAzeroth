@@ -194,7 +194,7 @@ local function build()
     f.close = close
 
     local okay = CreateFrame("Button", nil, f)
-    Compat.PanelButton(okay, OKAY or L["Okay"], 120, BUTTON)
+    Compat.PanelButton(okay, L["Okay"], 120, BUTTON)
     okay:SetPoint("BOTTOM", 0, PAD - 4)
     okay:SetScript("OnClick", function() f:Hide() end)
     f.okay = okay

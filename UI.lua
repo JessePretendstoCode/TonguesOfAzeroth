@@ -2055,10 +2055,15 @@ function V.homeTabText(which)
         lines[#lines + 1] = { font = font, text = text, gap = gap }
     end
     if which == 1 then
+        -- The headings are generated in English; the entries stay as written.
+        local groupNames = { Added = L["Added"], Changed = L["Changed"],
+            Improved = L["Improved"], Fixed = L["Fixed"], Removed = L["Removed"] }
         for i, s in ipairs(ns.WhatsNew or {}) do
-            add(V.HOME_HUGE, s.title, i == 1 and 10 or 26)
+            local version = tostring(s.title or ""):match("^Changelog: (.+)$")
+            add(V.HOME_HUGE, version and string.format(L["Changelog: %s"], version) or s.title,
+                i == 1 and 10 or 26)
             for _, g in ipairs(s.groups or {}) do
-                add("GameFontNormalLarge", g.name, 14)
+                add("GameFontNormalLarge", groupNames[g.name] or g.name, 14)
                 local items = {}
                 for _, e in ipairs(g.entries) do
                     items[#items + 1] = (e.sub and "      " or "") .. V.HOME_BULLET .. e.text
@@ -2177,6 +2182,7 @@ function V.BuildHome()
     V.homeLocaleLabel = localeLabel
     V.homeReload = CreateFrame("Button", nil, box, "UIPanelButtonTemplate")
     V.homeReload:SetSize(120, 22)
+    Compat.FitTemplateButton(V.homeReload)
     V.homeReload:SetPoint("RIGHT", localeLabel, "LEFT", -10, 0)
     V.homeReload:SetText(L["Reload to apply"])
     V.homeReload:SetScript("OnClick", function() if ReloadUI then ReloadUI() end end)
@@ -2210,6 +2216,7 @@ function V.BuildHome()
 
     local voiceBtn = CreateFrame("Button", nil, box, "UIPanelButtonTemplate")
     voiceBtn:SetSize(130, 22)
+    Compat.FitTemplateButton(voiceBtn)
     voiceBtn:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", -12, 12)
     voiceBtn:SetText(L["IC Speech"])
     voiceBtn:SetScript("OnClick", function() ns.OpenVoiceConfig() end)
@@ -2767,11 +2774,13 @@ function V.BuildTyping()
     posRow:Attach(buttons, 206)
     local resetBtn = CreateFrame("Button", nil, buttons, "UIPanelButtonTemplate")
     resetBtn:SetSize(100, 22)
+    Compat.FitTemplateButton(resetBtn)
     resetBtn:SetPoint("RIGHT", buttons, "RIGHT", 0, 0)
     resetBtn:SetText(L["Reset"])
     resetBtn:SetScript("OnClick", function() T.ResetPosition(); T.Preview() end)
     local previewBtn = CreateFrame("Button", nil, buttons, "UIPanelButtonTemplate")
     previewBtn:SetSize(100, 22)
+    Compat.FitTemplateButton(previewBtn)
     previewBtn:SetPoint("RIGHT", resetBtn, "LEFT", -6, 0)
     previewBtn:SetText(L["Preview"])
     previewBtn:SetScript("OnClick", function() T.Preview() end)
@@ -4537,6 +4546,7 @@ function ns.OpenCastVoiceBrowser(onPick)
         categoryAll = L["All speakers"],
         category = (gv.MyVoices and #gv.MyVoices() > 0) and gv.MINE or "",
         categories = function() return gv.Categories() end,
+        displayName = gv.DisplayName,
         groups = function(category, query)
             local mine = {}
             for _, who in ipairs(gv.MyVoices and gv.MyVoices() or {}) do

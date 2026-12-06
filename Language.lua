@@ -1133,7 +1133,10 @@ function Language.CanonicalId(langId)
     return langId
 end
 
+-- Names stay English, since they are what the [Language] tag carries. "none"
+-- is never tagged, so it alone follows the addon's language.
 function Language.GetLanguageName(langId)
+    if langId == "none" and L then return L["None (speak plainly)"] end
     local lang = LANGUAGES[langId]
     return lang and lang.name or "?"
 end

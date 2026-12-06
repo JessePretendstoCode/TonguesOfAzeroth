@@ -212,14 +212,15 @@ end
 --  high-to-low, the first threshold you meet wins.
 --=========================================================================--
 local RANKS = {
-    { min = 1.00, name = "Master",     color = { 1.00, 0.82, 0.00 } },
-    { min = 0.75, name = "Fluent",     color = { 0.55, 0.85, 1.00 } },
-    { min = 0.50, name = "Speaker",    color = { 0.35, 0.80, 0.40 } },
-    { min = 0.25, name = "Apprentice", color = { 0.55, 0.78, 0.45 } },
-    { min = 0.10, name = "Novice",     color = { 0.78, 0.74, 0.35 } },
-    { min = 0.0001, name = "Dabbler",  color = { 0.80, 0.58, 0.42 } },
-    { min = 0.00, name = "Stranger",   color = { 0.55, 0.55, 0.60 } },
+    { min = 1.00, name = L["Master"],     color = { 1.00, 0.82, 0.00 } },
+    { min = 0.75, name = L["Fluent"],     color = { 0.55, 0.85, 1.00 } },
+    { min = 0.50, name = L["Speaker"],    color = { 0.35, 0.80, 0.40 } },
+    { min = 0.25, name = L["Apprentice"], color = { 0.55, 0.78, 0.45 } },
+    { min = 0.10, name = L["Novice"],     color = { 0.78, 0.74, 0.35 } },
+    { min = 0.0001, name = L["Dabbler"],  color = { 0.80, 0.58, 0.42 } },
+    { min = 0.00, name = L["Stranger"],   color = { 0.55, 0.55, 0.60 } },
 }
+for _, r in ipairs(RANKS) do ns.Relocalize(r, { "name" }) end
 
 local function rankFor(frac)
     for i = 1, #RANKS do
@@ -405,7 +406,7 @@ function updateStats()
             payoutLabel:SetTextColor(0.5, 0.5, 0.5)
             local run = ns.Challenge.Current()
             local diff = run and ns.Challenge.Difficulty(run.id, run.difficulty)
-            payoutSlider.valueText:SetText(pct .. "% (" .. ((diff and diff.label) or "challenge") .. ")")
+            payoutSlider.valueText:SetText(pct .. "% (" .. ((diff and diff.label) or L["challenge"]) .. ")")
         else
             payoutSlider:Enable()
             payoutLabel:SetTextColor(1, 0.82, 0)
@@ -583,7 +584,7 @@ local function build()
     -- Language picker: train any language, independent of the chat language.
     local pickLabel = f:CreateFontString(nil, "ARTWORK", "GameFontNormal")
     pickLabel:SetPoint("TOPLEFT", f, "TOPLEFT", 20, -18)
-    pickLabel:SetText("Language:")
+    pickLabel:SetText(L["Language:"])
 
     local pickDD = Compat.CreateDropdown(f, 210)
     pickDD:SetPoint("LEFT", pickLabel, "RIGHT", 8, 0)
@@ -602,7 +603,7 @@ local function build()
     -- Difficulty picker: sets word length + fluency value per solve.
     local diffLabel = f:CreateFontString(nil, "ARTWORK", "GameFontNormal")
     diffLabel:SetPoint("LEFT", pickDD, "RIGHT", 16, 0)
-    diffLabel:SetText("Difficulty:")
+    diffLabel:SetText(L["Difficulty:"])
 
     local diffDD = Compat.CreateDropdown(f, 120)
     diffDD:SetPoint("LEFT", diffLabel, "RIGHT", 6, 0)

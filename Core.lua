@@ -2323,8 +2323,8 @@ local function handleLangShare(code, sender)
     Compat.ShowConfirm({
         text = string.format(L["%s shared the language \"%s\" with you.\nAdd it to Glyphic?"],
             who, def.name or def.id or "?"),
-        acceptText = ACCEPT or L["Accept"],
-        cancelText = CANCEL or L["Decline"],
+        acceptText = L["Accept"],
+        cancelText = L["Decline"],
         onAccept = function()
             local ok, idOrErr = ns.SaveCustomLanguage(def)
             if ok then

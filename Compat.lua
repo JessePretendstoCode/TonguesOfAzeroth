@@ -2249,6 +2249,44 @@ local BUTTON_SLICES = {
 
 -- Dress an existing Button so it looks like one of the game's. Returns the
 -- button for chaining.
+-- A button sized for its English label overflows in French or German, so it
+-- widens to fit whatever its label says, and never narrows below the width it
+-- was given. Widths set later count as the new minimum. A button stretched
+-- between two anchors ignores SetWidth, which is the right answer for it too.
+function Compat.FitToText(btn, fs, width)
+    if not (fs and fs.SetText and fs.GetStringWidth) then return end
+    local rawSetWidth, rawSetSize = btn.SetWidth, btn.SetSize
+    local minWidth = width or (btn.GetWidth and btn:GetWidth()) or 0
+    local function fit()
+        local need = (fs:GetStringWidth() or 0) + 2 * BUTTON_CAP + 8
+        if rawSetWidth then rawSetWidth(btn, math.max(minWidth, need)) end
+    end
+    local rawSetText = fs.SetText
+    function fs:SetText(...)
+        rawSetText(self, ...)
+        fit()
+    end
+    if rawSetWidth then
+        function btn:SetWidth(w) minWidth = w or minWidth; fit() end
+    end
+    if rawSetSize then
+        function btn:SetSize(w, h) minWidth = w or minWidth; rawSetSize(self, w, h); fit() end
+    end
+end
+
+-- The same for a button built from UIPanelButtonTemplate, whose label is set
+-- through the button rather than its font string.
+function Compat.FitTemplateButton(btn, width)
+    local fs = btn.GetFontString and btn:GetFontString()
+    if not fs then return end
+    Compat.FitToText(btn, fs, width)
+    local rawSetText = btn.SetText
+    function btn:SetText(...)
+        rawSetText(self, ...)
+        fs:SetText(fs:GetText())
+    end
+end
+
 function Compat.PanelButton(btn, label, width, height, font)
     btn:SetSize(width or 110, height or 22)
 
@@ -2291,8 +2329,9 @@ function Compat.PanelButton(btn, label, width, height, font)
 
     local text = btn:CreateFontString(nil, "OVERLAY", font or "GameFontNormal")
     text:SetPoint("CENTER", 0, 0)
-    text:SetText(label or "")
     btn.text = text
+    Compat.FitToText(btn, text, width or 110)
+    text:SetText(label or "")
 
     -- State kept in upvalues rather than on the frame. Fields hung off a
     -- frame are reachable by anything that can see it, and "is this button
@@ -3237,8 +3276,8 @@ function Compat.ShowConfirm(opts)
     f._onAccept = opts.onAccept
     f._onCancel = opts.onCancel
     f.text:SetText(opts.text or "")
-    f.accept.label:SetText(opts.acceptText or (YES or L["Yes"]))
-    f.cancel.label:SetText(opts.cancelText or (NO or L["No"]))
+    f.accept.label:SetText(opts.acceptText or L["Yes"])
+    f.cancel.label:SetText(opts.cancelText or L["No"])
     Compat._SizeConfirm(f)
     f:Show()
     f:Raise()
@@ -3323,7 +3362,7 @@ local function browserRefresh(f, keepOffset)
             -- Who said it, when anybody did: the barks are the player's own
             -- voice and have no speaker to name.
             local who = entry.who or ""
-            row.who:SetText(who)
+            row.who:SetText(f._displayName and f._displayName(who) or who)
             row.who:SetTextColor(0.5, 0.5, 0.5)
 
             -- The click target is fitted to the drawn name every refresh,
@@ -3461,6 +3500,8 @@ local function buildBrowser()
 
     local hint = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     hint:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -4)
+    hint:SetPoint("RIGHT", f, "RIGHT", -18, 0)
+    hint:SetJustifyH("LEFT")
     hint:SetText(L["Narrow by category, then by speaker, or just type to search. Click a line to hear it, or a speaker's name to show everything they say."])
 
     -- Narrowing is dropped rather than kept when it stops being reachable: a
@@ -3712,7 +3753,7 @@ local function buildBrowser()
 
     local cancel = makeButton()
     cancel:SetPoint("BOTTOMLEFT", f, "BOTTOM", 6, 14)
-    cancel.label:SetText(CANCEL or L["Cancel"])
+    cancel.label:SetText(L["Cancel"])
     cancel:SetScript("OnClick", function() f:Hide() end)
 
     if type(UISpecialFrames) == "table" then
@@ -3742,6 +3783,7 @@ function Compat.ShowLineBrowser(opts)
     f._groupAll = opts.groupAll or L["Everything"]
     f._categories = opts.categories
     f._categoryAll = opts.categoryAll or L["All speakers"]
+    f._displayName = opts.displayName
     f.category = opts.category or ""
     Compat.Timed("browser: list the categories", browserCategories, f)
     Compat.Timed("browser: list the speakers", browserSpeakers, f)

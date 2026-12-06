@@ -28,6 +28,45 @@ local ADDON, ns = ...
 local GameVoices = {}
 ns.GameVoices = GameVoices
 
+-- Speaker names are keys as well as labels (pins and "your voice" are saved by
+-- them), so they stay English here and are dressed for display at the edge.
+local L = (ns and ns.L) or setmetatable({}, { __index = function(_, k) return k end })
+local raceNames
+if ns and ns.AfterLocale then ns.AfterLocale(function() raceNames = nil end) end
+local function localRace(race)
+    if not raceNames then
+        raceNames = {
+            ["Blood Elf"] = L["Blood Elf"], ["Dark Iron Dwarf"] = L["Dark Iron Dwarf"],
+            ["Dracthyr"] = L["Dracthyr"], ["Draenei"] = L["Draenei"], ["Dwarf"] = L["Dwarf"],
+            ["Earthen"] = L["Earthen"], ["Forsaken"] = L["Forsaken"], ["Gnome"] = L["Gnome"],
+            ["Goblin"] = L["Goblin"], ["Highmountain Tauren"] = L["Highmountain Tauren"],
+            ["Human"] = L["Human"], ["Kul Tiran"] = L["Kul Tiran"],
+            ["Lightforged Draenei"] = L["Lightforged Draenei"], ["Mag'har Orc"] = L["Mag'har Orc"],
+            ["Mechagnome"] = L["Mechagnome"], ["Night Elf"] = L["Night Elf"],
+            ["Nightborne"] = L["Nightborne"], ["Orc"] = L["Orc"], ["Pandaren"] = L["Pandaren"],
+            ["Skyborne Elf"] = L["Skyborne Elf"], ["Tauren"] = L["Tauren"], ["Troll"] = L["Troll"],
+            ["Void Elf"] = L["Void Elf"], ["Vrykul"] = L["Vrykul"], ["Vulpera"] = L["Vulpera"],
+            ["Worgen"] = L["Worgen"], ["Zandalari Troll"] = L["Zandalari Troll"],
+        }
+    end
+    return raceNames[race]
+end
+
+-- "Blood Elf Demon Hunter - masculine voice" in the addon's language. Anyone
+-- who is not a player race keeps the name the game gave them.
+function GameVoices.DisplayName(who)
+    who = tostring(who or "")
+    local base, voice = who:match("^(.+) %- (%a+) voice$")
+    if not base then return who end
+    local fmt = (voice == "masculine" and L["%s - masculine voice"])
+        or (voice == "feminine" and L["%s - feminine voice"])
+    local hunter = base:match("^(.+) Demon Hunter$")
+    local race = localRace(hunter or base)
+    if not (fmt and race) then return who end
+    if hunter then race = string.format(L["%s Demon Hunter"], race) end
+    return string.format(fmt, race)
+end
+
 -- Who says what, and what kind of thing it is. Each entry is
 --   { who = display name,
 --     groups = { { name = heading, lines = { id, text, id, text, ... } }, ... } }
@@ -56555,8 +56594,18 @@ end
 
 local function categoryLabel(key)
     local ct = key:match("^creature/(.+)$")
-    if ct then return ct end
-    return GameVoices.TIER_LABEL[key] or key
+    if ct then
+        local creature = {
+            Humanoid = L["Humanoid"], Beast = L["Beast"], Undead = L["Undead"],
+            Demon = L["Demon"], Dragonkin = L["Dragonkin"], Elemental = L["Elemental"],
+            Giant = L["Giant"], Mechanical = L["Mechanical"], Aberration = L["Aberration"],
+            Critter = L["Critter"], ["Roles and trades"] = L["Roles and trades"],
+        }
+        return creature[ct] or ct
+    end
+    local tiers = { player = L["Player races"], character = L["Named characters"],
+        creature = L["Creatures and peoples"] }
+    return tiers[key] or GameVoices.TIER_LABEL[key] or key
 end
 
 local function mineSet()
@@ -56596,7 +56645,7 @@ function GameVoices.Categories()
 
     if mineN > 0 then
         out[#out + 1] = { id = GameVoices.MINE, n = mineN,
-            label = string.format("Your voice (%d)", mineN) }
+            label = string.format(L["Your voice (%d)"], mineN) }
     end
     for _, tier in ipairs(GameVoices.TIER_ORDER) do
         if tier == "creature" then
@@ -56645,7 +56694,7 @@ function GameVoices.SpeakerList(category, query)
                 if keep then
                     out[#out + 1] = { who = char.who, count = char.count,
                         category = categoryOf(char),
-                        label = string.format("%s (%d)", char.who, char.count) }
+                        label = string.format("%s (%d)", GameVoices.DisplayName(char.who), char.count) }
                 end
             end
         end
