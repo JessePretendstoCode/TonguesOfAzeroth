@@ -922,4 +922,5 @@ ns.RegisterLocale("esES", function() return {
     ["Your voice (%d)"] = "Tu voz (%d)",
     ["Guess the %d-letter word in %d tries, without accents."] = "Adivina la palabra de %d letras en %d intentos, sin tildes.",
     ["The hidden words are in the addon's language. Accented letters are not counted: type every letter without its accent."] = "Las palabras ocultas están en el idioma del accesorio. Las tildes no cuentan: escribe cada letra sin su tilde.",
+    ["Translations are a work in progress."] = "Las traducciones están en desarrollo.",
 } end)

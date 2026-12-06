@@ -922,4 +922,5 @@ ns.RegisterLocale("frFR", function() return {
     ["Your voice (%d)"] = "Votre voix (%d)",
     ["Guess the %d-letter word in %d tries, without accents."] = "Devinez le mot de %d lettres en %d essais, sans les accents.",
     ["The hidden words are in the addon's language. Accented letters are not counted: type every letter without its accent."] = "Les mots cachés sont en français. Les accents ne sont pas pris en compte : tapez chaque lettre sans son accent.",
+    ["Translations are a work in progress."] = "Les traductions sont en cours de réalisation.",
 } end)

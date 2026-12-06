@@ -922,4 +922,5 @@ ns.RegisterLocale("deDE", function() return {
     ["Your voice (%d)"] = "Deine Stimme (%d)",
     ["Guess the %d-letter word in %d tries, without accents."] = "Errate das Wort mit %d Buchstaben in %d Versuchen, ohne Umlaute und Akzente.",
     ["The hidden words are in the addon's language. Accented letters are not counted: type every letter without its accent."] = "Die gesuchten Wörter sind in der Sprache des Addons. Umlaute und Akzente zählen nicht: Tippe jeden Buchstaben ohne sie.",
+    ["Translations are a work in progress."] = "Die Übersetzungen sind noch in Arbeit.",
 } end)
