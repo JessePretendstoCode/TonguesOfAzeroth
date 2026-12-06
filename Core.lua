@@ -15,6 +15,7 @@
 local ADDON, ns = ...
 local Language = ns.Language
 local Compat = ns.Compat
+local L = ns.L
 local Colors = ns.Colors
 
 local MAX_MESSAGE = 255
@@ -885,7 +886,7 @@ ns.GetMotherStrength = motherStrength
 function ns.SpeakingName(langId)
     if Language.IsNoTongue(langId) then
         local m = motherTongue()
-        if m then return "None (speak " .. Language.GetLanguageName(m) .. ")" end
+        if m then return string.format(L["None (speak %s)"], Language.GetLanguageName(m)) end
     end
     return Language.GetLanguageName(langId)
 end
@@ -1113,6 +1114,7 @@ local preSendRegistered = false
 -- <100% Fluent, 100% Perfect. Returns nil if the trainer module/data is absent.
 -- The lowest was "Broken" until 0.6.6; people who don't run Glyphic read
 -- "[Broken Orcish]" as the addon being broken.
+--@l10n-off@ the tag is a wire format: receivers parse these words.
 local function fluencyAdjective(langId)
     if not (ns.Trainer and ns.Trainer.GetProgress) then return nil end
     local ok, _, _, frac = pcall(ns.Trainer.GetProgress, langId)
@@ -1122,6 +1124,7 @@ local function fluencyAdjective(langId)
     elseif frac >= 0.25 then return "Partial"
     else return "Sparse" end
 end
+--@l10n-on@
 
 -- The tongue's name as the player would say it, fluency adjective and all:
 -- "Broken Demonic (Eredun)". Split out from languageTag because cast phrases
@@ -1750,7 +1753,7 @@ local function mergeReveals(a, b, original)
 
     local function split(s)
         local out, last = {}, 1
-        for first, word, after in s:gmatch("()([%a][%a'-]*)()") do
+        for first, word, after in s:gmatch("()(" .. ns.Text.WORD .. ")()") do
             out[#out + 1] = { gap = s:sub(last, first - 1), word = word }
             last = after
         end
@@ -1902,7 +1905,7 @@ local function showDecode(sender, original, decoded, langId, langName)
     local msg
     if style == "whisper" then
         msg = "|cffC79CFF[Glyphic: " .. langName .. "]|r "
-            .. sender .. " spoke: |cffcccccc\"" .. original .. "\"|r "
+            .. string.format(L["%s spoke:"], sender) .. " |cffcccccc\"" .. original .. "\"|r "
             .. "-> |cffffffff\"" .. decoded .. "\"|r"
     else
         msg = "|cffFFFF00* " .. sender .. " (" .. langName .. "):|r "
@@ -2316,18 +2319,19 @@ end
 local function handleLangShare(code, sender)
     local def = Language.ImportShareString(code)
     if not def then return end
-    local who = (sender and sender:gsub("%-.*", "")) or "Someone"
+    local who = (sender and sender:gsub("%-.*", "")) or L["Someone"]
     Compat.ShowConfirm({
-        text = string.format("%s shared the language \"%s\" with you.\nAdd it to Glyphic?",
+        text = string.format(L["%s shared the language \"%s\" with you.\nAdd it to Glyphic?"],
             who, def.name or def.id or "?"),
-        acceptText = ACCEPT or "Accept",
-        cancelText = CANCEL or "Decline",
+        acceptText = ACCEPT or L["Accept"],
+        cancelText = CANCEL or L["Decline"],
         onAccept = function()
             local ok, idOrErr = ns.SaveCustomLanguage(def)
             if ok then
-                Print("Imported language |cffffff00" .. (def.name or idOrErr) .. "|r. Find it in your language list.")
+                Print(string.format(L["Imported language |cffffff00%s|r. Find it in your language list."],
+                    def.name or idOrErr))
             else
-                Print("Import failed: " .. tostring(idOrErr))
+                Print(string.format(L["Import failed: %s"], tostring(idOrErr)))
             end
         end,
     })
@@ -2726,8 +2730,7 @@ function ns.SetInCharacter(state, silent)
     -- keybind, and this is the one control a player will press hardest when
     -- they want out.
     if ns.Challenge and ns.Challenge.IsLocked("inCharacter") then
-        Print(ns.Challenge.LockReason() .. " You speak in character for the "
-            .. "whole run.")
+        Print(ns.Challenge.LockReason() .. " " .. L["You speak in character for the whole run."])
         return
     end
 
@@ -2736,17 +2739,20 @@ function ns.SetInCharacter(state, silent)
 
     if silent then return end
     if not state then
-        Print("Speaking |cffff0000out of character|r -- chat goes out as typed, "
-            .. "no accent, and audible phrases are quiet.")
+        Print(L["Speaking |cffff0000out of character|r -- chat goes out as typed, "
+            .. "no accent, and audible phrases are quiet."])
         return
     end
     local a = GlyphicDB.accent
     local accentName = (a and ns.Accent and a.id ~= ns.Accent.NONE)
         and ns.Accent.GetAccentName(a.id) or nil
-    Print("Speaking |cff00ff00in character|r: |cffffff00"
-        .. ns.SpeakingName(GlyphicDB.language) .. "|r"
-        .. (accentName and (" with a |cffffff00" .. accentName .. "|r accent") or "")
-        .. ".")
+    if accentName then
+        Print(string.format(L["Speaking |cff00ff00in character|r: |cffffff00%s|r with a |cffffff00%s|r accent."],
+            ns.SpeakingName(GlyphicDB.language), accentName))
+    else
+        Print(string.format(L["Speaking |cff00ff00in character|r: |cffffff00%s|r."],
+            ns.SpeakingName(GlyphicDB.language)))
+    end
 end
 
 function ns.ToggleInCharacter(silent)
@@ -2818,8 +2824,8 @@ function ns.MuteRefusal()
     local C = ns.Challenge
     if not (C and C.Current and C.Current()) then return nil end
     if #muteable() > 0 then return nil end
-    local reason = (C.LockReason and C.LockReason()) or "A challenge is running."
-    return reason .. " Stop the run first, or finish it."
+    local reason = (C.LockReason and C.LockReason()) or L["A challenge is running."]
+    return reason .. " " .. L["Stop the run first, or finish it."]
 end
 
 function ns.SetMuted(state, silent)
@@ -2829,7 +2835,7 @@ function ns.SetMuted(state, silent)
 
     local refusal = ns.MuteRefusal()
     if refusal then
-        if not silent then Print("|cffff0000Can't mute:|r " .. refusal) end
+        if not silent then Print(L["|cffff0000Can't mute:|r "] .. refusal) end
         return false, refusal
     end
 
@@ -2848,8 +2854,8 @@ function ns.SetMuted(state, silent)
         if ns.QuestText and ns.QuestText.Refresh then ns.QuestText.Refresh() end
         if ns.OnSettingsChanged then ns.OnSettingsChanged() end
         if not silent then
-            Print("Glyphic is |cffff0000off|r. Right-click the minimap icon "
-                .. "again to put everything back the way it was.")
+            Print(L["Glyphic is |cffff0000off|r. Right-click the minimap icon "
+                .. "again to put everything back the way it was."])
         end
         return true
     end
@@ -2868,7 +2874,7 @@ function ns.SetMuted(state, silent)
     if ns.QuestText and ns.QuestText.Refresh then ns.QuestText.Refresh() end
     if ns.OnSettingsChanged then ns.OnSettingsChanged() end
     if not silent then
-        Print("Glyphic is |cff00ff00back on|r, exactly as you left it.")
+        Print(L["Glyphic is |cff00ff00back on|r, exactly as you left it."])
     end
     return true
 end
@@ -2910,15 +2916,15 @@ function Glyphic_Walkup()
 end
 
 BINDING_HEADER_TONGUESOFAZEROTH = "Glyphic"
-BINDING_NAME_TONGUESOFAZEROTH_TOGGLE_IC = "Speak in character (toggle)"
-BINDING_NAME_TONGUESOFAZEROTH_NEXT_LANG = "Next language"
-BINDING_NAME_TONGUESOFAZEROTH_PREV_LANG = "Previous language"
-BINDING_NAME_GLYPHIC_WALKUP = "Start or continue a walkup"
+BINDING_NAME_TONGUESOFAZEROTH_TOGGLE_IC = L["Speak in character (toggle)"]
+BINDING_NAME_TONGUESOFAZEROTH_NEXT_LANG = L["Next language"]
+BINDING_NAME_TONGUESOFAZEROTH_PREV_LANG = L["Previous language"]
+BINDING_NAME_GLYPHIC_WALKUP = L["Start or continue a walkup"]
 
 local setEnabled = ns.SetInCharacter
 
 local function listLanguages()
-    Print("available languages (use |cffffff00/glyphic lang <id>|r):")
+    Print(L["available languages (use |cffffff00/glyphic lang <id>|r):"])
     local langs = Language.GetLanguages()
     local active = GlyphicDB and GlyphicDB.language
 
@@ -2935,11 +2941,11 @@ local function listLanguages()
     for i = 1, #langs do
         local l = langs[i]
         if not l.sub then
-            local marker = (l.id == active) and " |cff00ff00(active)|r" or ""
+            local marker = (l.id == active) and L[" |cff00ff00(active)|r"] or ""
             Print("  |cffffff00" .. l.id .. "|r - " .. l.name .. marker)
             local subs = subsOf[l.id]
             if subs then
-                Print("      subs: |cffaaaaaa" .. table.concat(subs, ", ") .. "|r")
+                Print("      " .. string.format(L["subs: |cffaaaaaa%s|r"], table.concat(subs, ", ")))
             end
         end
     end
@@ -2950,11 +2956,11 @@ local function setLanguage(id, silent)
     if Language.IsValid(id) then
         GlyphicDB.language = id
         if not silent then
-            Print("Language set to |cffffff00" .. Language.GetLanguageName(id) .. "|r.")
+            Print(string.format(L["Language set to |cffffff00%s|r."], Language.GetLanguageName(id)))
         end
         if ns.OnSettingsChanged then ns.OnSettingsChanged() end
     elseif not silent then
-        Print("Unknown language '|cffff0000" .. id .. "|r'. Use |cffffff00/glyphic list|r.")
+        Print(string.format(L["Unknown language '|cffff0000%s|r'. Use |cffffff00/glyphic list|r."], id))
     end
 end
 
@@ -3300,7 +3306,7 @@ end
 -- Import a share code: validate, register and persist it. Returns ok, idOrError.
 function ns.ImportCustomLanguage(code)
     local def, err = Language.ImportShareString(code)
-    if not def then return false, err or "invalid code" end
+    if not def then return false, err or L["invalid code"] end
     return ns.SaveCustomLanguage(def)
 end
 
@@ -3308,27 +3314,27 @@ end
 -- target nil => broadcast to your raid/party. Returns ok, message.
 function ns.ShareCustomLanguage(id, target)
     migrateDB()
-    if not Language.IsCustom(id) then return false, "Only your own custom languages can be shared." end
+    if not Language.IsCustom(id) then return false, L["Only your own custom languages can be shared."] end
     local code = ns.ExportCustomLanguage(id)
-    if not code then return false, "Could not build a share code." end
-    if not Compat.canSendAddonMessage then return false, "Addon messaging isn't available on this client." end
+    if not code then return false, L["Could not build a share code."] end
+    if not Compat.canSendAddonMessage then return false, L["Addon messaging isn't available on this client."] end
 
     local msg = LANG_SHARE_TAG .. code
     if #msg > MAX_ADDON_PAYLOAD then
-        return false, "This language is too big to send in-game -- share the copy/paste code instead."
+        return false, L["This language is too big to send in-game -- share the copy/paste code instead."]
     end
 
     if target and target ~= "" then
         Compat.SendAddonMessage(ADDON_PREFIX, msg, "WHISPER", target)
-        return true, "Sent " .. Language.GetLanguageName(id) .. " to " .. target .. "."
+        return true, string.format(L["Sent %s to %s."], Language.GetLanguageName(id), target)
     elseif Compat.InRaid() then
         Compat.SendAddonMessage(ADDON_PREFIX, msg, "RAID")
-        return true, "Shared " .. Language.GetLanguageName(id) .. " with your raid."
+        return true, string.format(L["Shared %s with your raid."], Language.GetLanguageName(id))
     elseif Compat.InParty() then
         Compat.SendAddonMessage(ADDON_PREFIX, msg, "PARTY")
-        return true, "Shared " .. Language.GetLanguageName(id) .. " with your party."
+        return true, string.format(L["Shared %s with your party."], Language.GetLanguageName(id))
     end
-    return false, "Target a player or join a group to share in-game (or use the copy/paste code)."
+    return false, L["Target a player or join a group to share in-game (or use the copy/paste code)."]
 end
 
 -- Cycle the spoken language among your known languages. dir = 1 (next) or -1.
@@ -3351,7 +3357,7 @@ end
 
 local function listLearned()
     migrateDB()
-    Print("learned languages:")
+    Print(L["learned languages:"])
     local langs = Language.GetLanguages()
     local any = false
     for i = 1, #langs do
@@ -3365,27 +3371,27 @@ local function listLearned()
             if not GlyphicDB.learned[langs[i].id] then
                 local parent = Language.ParentOf and Language.ParentOf(langs[i].id)
                 if parent and GlyphicDB.learned[parent] then
-                    via = " |cff808080(through " .. Language.GetLanguageName(parent) .. ")|r"
+                    via = " |cff808080" .. string.format(L["(through %s)"], Language.GetLanguageName(parent)) .. "|r"
                 else
-                    via = " |cff808080(fluent)|r"
+                    via = " |cff808080" .. L["(fluent)"] .. "|r"
                 end
             end
             Print("  |cff00ff00" .. langs[i].name .. "|r" .. via)
         end
     end
     if not any then
-        Print("  |cffff0000(none)|r - check languages under /glyphic -> Languages")
+        Print(L["  |cffff0000(none)|r - check languages under /glyphic -> Languages"])
     end
 end
 
 local function listFavorites()
     local favs = ns.GetFavorites()
     if #favs == 0 then
-        Print("no favorites yet. |cffffff00/glyphic fav|r stars the language you're speaking,")
-        Print("or right-click any row in the language dropdown.")
+        Print(L["no favorites yet. |cffffff00/glyphic fav|r stars the language you're speaking,"])
+        Print(L["or right-click any row in the language dropdown."])
         return
     end
-    Print("favorites (what |cffffff00/glyphic next|r cycles through):")
+    Print(L["favorites (what |cffffff00/glyphic next|r cycles through):"])
     for i = 1, #favs do
         Print("  |cffffd100*|r " .. Language.GetLanguageName(favs[i]) .. " |cff808080(" .. favs[i] .. ")|r")
     end
@@ -3405,19 +3411,20 @@ local function favoriteCommand(rest)
     end
     if rest == "off" or rest == "clear" or rest == "none" then
         local n = ns.ClearFavorites()
-        Print("cleared " .. n .. " favorite" .. (n == 1 and "" or "s") ..
-            ". |cffffff00/glyphic next|r is back to cycling your learned languages.")
+        Print(string.format(n == 1
+            and L["cleared %d favorite. |cffffff00/glyphic next|r is back to cycling your learned languages."]
+            or L["cleared %d favorites. |cffffff00/glyphic next|r is back to cycling your learned languages."], n))
         return
     end
 
     local id = (rest ~= "" and rest) or GlyphicDB.language
     local state = ns.ToggleFavorite(id)
     if state == nil then
-        Print("Unknown language '|cffff0000" .. id .. "|r'. Use |cffffff00/glyphic list|r.")
+        Print(string.format(L["Unknown language '|cffff0000%s|r'. Use |cffffff00/glyphic list|r."], id))
     elseif state then
-        Print("|cffffd100*|r " .. Language.GetLanguageName(id) .. " added to favorites.")
+        Print("|cffffd100*|r " .. string.format(L["%s added to favorites."], Language.GetLanguageName(id)))
     else
-        Print(Language.GetLanguageName(id) .. " removed from favorites.")
+        Print(string.format(L["%s removed from favorites."], Language.GetLanguageName(id)))
     end
 end
 
@@ -3428,7 +3435,7 @@ end
 local function castCommand(rest)
     local Casts = ns.Casts
     if not Casts then
-        Print("audible phrases are unavailable (Casts.lua did not load).")
+        Print(L["audible phrases are unavailable (Casts.lua did not load)."])
         return
     end
     migrateDB()
@@ -3438,12 +3445,12 @@ local function castCommand(rest)
 
     if sub == "on" or sub == "off" then
         c.enabled = (sub == "on")
-        Print("spell phrases: " .. (c.enabled and "|cff00ff00on|r" or "|cffff0000off|r"))
+        Print(c.enabled and L["spell phrases: |cff00ff00on|r"] or L["spell phrases: |cffff0000off|r"])
     elseif sub == "" or sub == "config" or sub == "ui" then
         if ns.OpenCastConfig then ns.OpenCastConfig() end
     elseif sub == "pets" then
         c.pets = not c.pets
-        Print("pet phrases: " .. (c.pets and "|cff00ff00on|r" or "|cffff0000off|r"))
+        Print(c.pets and L["pet phrases: |cff00ff00on|r"] or L["pet phrases: |cffff0000off|r"])
     elseif sub == "emotes" then
         local a = string.lower(arg or "")
         if a == "on" then c.emotes = true
@@ -3451,28 +3458,31 @@ local function castCommand(rest)
         elseif tonumber(a) then
             c.emoteChance = math.max(0, math.min(100, math.floor(tonumber(a) + 0.5)))
         else c.emotes = not c.emotes end
-        Print("emote phrases: " .. (c.emotes and "|cff00ff00on|r" or "|cffff0000off|r")
-            .. ", chance |cffffff00" .. (c.emoteChance or CAST_DEFAULTS.emoteChance) .. "%|r")
+        Print(string.format(c.emotes and L["emote phrases: |cff00ff00on|r, chance |cffffff00%d%%|r"]
+            or L["emote phrases: |cffff0000off|r, chance |cffffff00%d%%|r"],
+            c.emoteChance or CAST_DEFAULTS.emoteChance))
     elseif sub == "chance" then
         local n = tonumber(arg)
         if n then
             c.chance = math.max(0, math.min(100, math.floor(n + 0.5)))
-            Print("spell phrase chance: |cffffff00" .. c.chance .. "%|r")
+            Print(string.format(L["spell phrase chance: |cffffff00%d%%|r"], c.chance))
         else
-            Print("spell phrase chance is |cffffff00" .. (c.chance or CAST_DEFAULTS.chance) .. "%|r (usage: /glyphic cast chance 0-100)")
+            Print(string.format(L["spell phrase chance is |cffffff00%d%%|r (usage: /glyphic cast chance 0-100)"],
+                c.chance or CAST_DEFAULTS.chance))
         end
     elseif sub == "list" then
         local keys = Casts.GetKeys()
         if #keys == 0 then
-            Print("no spells have phrases yet -- pick a spell in Audible Phrases and write one.")
+            Print(L["no spells have phrases yet -- pick a spell in Audible Phrases and write one."])
             return
         end
-        Print("spells with phrases:")
+        Print(L["spells with phrases:"])
         for _, key in ipairs(keys) do
             local n = #Casts.GetPhrases(key)
-            Print(string.format("  |cffffff00%s|r - %d phrase%s%s",
-                Casts.DisplayName(key), n, n == 1 and "" or "s",
-                Casts.IsMuted(key) and " |cff808080(muted)|r" or ""))
+            Print(string.format(n == 1 and L["  |cffffff00%s|r - %d phrase%s"]
+                    or L["  |cffffff00%s|r - %d phrases%s"],
+                Casts.DisplayName(key), n,
+                Casts.IsMuted(key) and L[" |cff808080(muted)|r"] or ""))
         end
     elseif sub == "test" then
         -- Shows what a spell would say, without sending anything. Defaults to
@@ -3481,22 +3491,23 @@ local function castCommand(rest)
         if name == "" then
             name = Casts.SpellUnderMouse()
             if not name then
-                Print("usage: /glyphic cast test <spell name>  (or hover it on your bars first)")
+                Print(L["usage: /glyphic cast test <spell name>  (or hover it on your bars first)"])
                 return
             end
         end
         local key = Casts.EmoteKey(name) or Casts.Key(name)
         local phrases = key and Casts.GetPhrases(key) or {}
         if #phrases == 0 then
-            Print("no phrases for |cffffff00" .. tostring(name) .. "|r.")
+            Print(string.format(L["no phrases for |cffffff00%s|r."], tostring(name)))
             return
         end
-        Print("|cffffff00" .. Casts.DisplayName(key) .. "|r would say one of:")
+        Print(string.format(L["|cffffff00%s|r would say one of:"], Casts.DisplayName(key)))
         for _, phrase in ipairs(phrases) do
             local line = Casts.Preview(phrase.text, Casts.DisplayName(key))
             Print(string.format("  [%d] %s", phrase.weight, line or phrase.text))
         end
     elseif sub == "status" then
+        --@l10n-off@ diagnostics stay English: players paste them into bug reports.
         Print("spell phrases: " .. (c.enabled and "|cff00ff00on|r" or "|cffff0000off|r")
             .. ", pets " .. (c.pets and "on" or "off")
             .. ", chance " .. (c.chance or CAST_DEFAULTS.chance) .. "%"
@@ -3512,8 +3523,9 @@ local function castCommand(rest)
             Print("right now lines would go out as emotes.")
         end
         Print(string.format("%d spell(s) have phrases.", #Casts.GetKeys()))
+        --@l10n-on@
     else
-        Print("usage: /glyphic cast [on|off|pets|chance <0-100>|emotes [on|off|0-100]|list|test [spell]|status]")
+        Print(L["usage: /glyphic cast [on|off|pets|chance <0-100>|emotes [on|off|0-100]|list|test [spell]|status]"])
     end
 end
 
@@ -3524,6 +3536,7 @@ end
 -- Those two numbers differ -- the catalogue is built from one build of the game
 -- and a player on another may be missing files -- and that gap is the only
 -- failure worth reporting.
+--@l10n-off@ diagnostics stay English: players paste them into bug reports.
 local function voiceCommand(rest)
     local Voice = ns.Voice
     if not Voice then
@@ -3635,6 +3648,7 @@ local function voiceCommand(rest)
         Print("usage: /glyphic voice [test <fileDataId>]")
     end
 end
+--@l10n-on@
 
 local function parseLangStrengthText(input, defaultLang, defaultStrength)
     input = input or ""
@@ -3658,6 +3672,7 @@ local function parseLangStrengthText(input, defaultLang, defaultStrength)
     return defaultLang, defaultStrength, input
 end
 
+--@l10n-off@ test commands: their output is read back in bug reports.
 local function showDecodeResult(original, decoded, langId, langName, inferredStrength)
     local reencoded = Language.TranslateText(decoded, inferredStrength or 100, langId, false)
     local ok = reencoded == original
@@ -3667,6 +3682,7 @@ local function showDecodeResult(original, decoded, langId, langName, inferredStr
     Print("  re-encode:  " .. (ok and "|cff00ff00OK|r" or "|cffff0000MISMATCH|r"))
     showDecode("Test", original, decoded, langId, langName)
 end
+--@l10n-on@
 
 --=========================================================================--
 --  /glyphic challenge
@@ -3677,7 +3693,7 @@ end
 local function challengeCommand(rest)
     local C = ns.Challenge
     if not C then
-        Print("challenges are not loaded.")
+        Print(L["challenges are not loaded."])
         return
     end
     local arg = string.lower(rest or "")
@@ -3685,15 +3701,15 @@ local function challengeCommand(rest)
 
     if arg == "abandon" or arg == "quit" or arg == "stop" then
         if not run then
-            Print("no challenge is running on this character.")
+            Print(L["no challenge is running on this character."])
             return
         end
         if ns.ConfirmChallengeAbandon then
             ns.ConfirmChallengeAbandon()
         else
             C.Abandon()
-            Print("challenge abandoned. Your settings are back as they were, "
-                .. "and you keep every word you learned.")
+            Print(L["challenge abandoned. Your settings are back as they were, "
+                .. "and you keep every word you learned."])
         end
         return
     end
@@ -3703,6 +3719,7 @@ local function challengeCommand(rest)
     -- this feature honestly costs a fresh character and sixty levels per data
     -- point. Matched before the usage check so they never reach it.
     local verb, param = arg:match("^(%S+)%s*(.*)$")
+    --@l10n-off@ undocumented debug verbs.
     if verb == "debug" then
         local sub, value = (param or ""):match("^(%S*)%s*(.*)$")
 
@@ -3759,30 +3776,32 @@ local function challengeCommand(rest)
         end
         return
     end
+    --@l10n-on@
 
     if arg ~= "" and arg ~= "status" then
-        Print("Usage: |cffffff00/glyphic challenge|r or "
-            .. "|cffffff00/glyphic challenge abandon|r.")
+        Print(L["Usage: |cffffff00/glyphic challenge|r or "
+            .. "|cffffff00/glyphic challenge abandon|r."])
         return
     end
 
     if not run then
-        Print("no challenge is running. Open |cffffd200Challenges|r on the "
-            .. "options panel to start one.")
+        Print(L["no challenge is running. Open |cffffd200Challenges|r on the "
+            .. "options panel to start one."])
         if ns.OpenChallengeConfig then ns.OpenChallengeConfig() end
         return
     end
 
     local record = C.Record()
-    Print("|cffffd200" .. record.name .. "|r on |cffffff00"
-        .. tostring(record.difficulty) .. "|r, started "
-        .. (record.startedAt ~= "" and record.startedAt or "a while ago")
-        .. " at level " .. tostring(record.startLevel or "?") .. ".")
-    Print("  level |cffffff00" .. tostring(record.level or "?") .. "|r, "
-        .. "|cffffff00" .. record.quests .. "|r quest"
-        .. (record.quests == 1 and "" or "s") .. " finished.")
+    Print(string.format(L["|cffffd200%s|r on |cffffff00%s|r, started %s at level %s."],
+        record.name, tostring(record.difficulty),
+        record.startedAt ~= "" and record.startedAt or L["a while ago"],
+        tostring(record.startLevel or "?")))
+    Print("  " .. string.format(record.quests == 1
+            and L["level |cffffff00%s|r, |cffffff00%d|r quest finished."]
+            or L["level |cffffff00%s|r, |cffffff00%d|r quests finished."],
+        tostring(record.level or "?"), record.quests))
     if #record.tongues == 0 then
-        Print("  |cff808080no tongue has taught you anything yet.|r")
+        Print(L["  |cff808080no tongue has taught you anything yet.|r"])
     else
         for i = 1, #record.tongues do
             local t = record.tongues[i]
@@ -3794,6 +3813,7 @@ local function challengeCommand(rest)
     end
 end
 
+--@l10n-off@ test commands: their output is read back in bug reports.
 local function testDecode(input)
     migrateDB()
     local langId, text = input:match("^(%S+)%s+(.+)$")
@@ -3878,6 +3898,7 @@ local function testRoundtrip(input)
     end
 end
 
+--@l10n-off@ diagnostics stay English: players paste them into bug reports.
 local function debugReport()
     migrateDB()
     local db = GlyphicDB
@@ -4014,49 +4035,50 @@ local function debugReport()
     Print("On Midnight and Forever, typed chat uses the pre-send hook (not")
     Print("SendChatMessage, so seen=0 is normal). Chat edits pause in combat by design.")
 end
+--@l10n-on@
 
 local function usage()
-    Print("commands (also |cffffff00/tongues|r):")
-    Print("  |cffffff00/glyphic|r  - open the config panel")
-    Print("  |cffffff00/glyphic on|off|r  - speak in character / out of character")
-    Print("  |cffffff00/glyphic ic|r  - toggle in character (same as the keybind and the bar)")
-    Print("  |cffffff00/glyphic lang <id>|r  - set language (see /glyphic list)")
-    Print("  |cffffff00/glyphic accent <id|off>|r  - set your accent (see /glyphic accent list)")
-    Print("  |cffffff00/glyphic next|r / |cffffff00prev|r  - cycle your favorites (or learned languages)")
-    Print("  |cffffff00/glyphic fav [id]|r  - favorite/unfavorite a language (no id = the current one)")
-    Print("  |cffffff00/glyphic fav list|off|r  - show or clear your favorites")
-    Print("  |cffffff00/glyphic favonly [on|off]|r  - cycle only favorites (the star on the bar)")
-    Print("  |cffffff00/glyphic list|r  - list available languages")
-    Print("  |cffffff00/glyphic learned|r  - list languages you understand")
-    Print("  |cffffff00/glyphic custom|r  - create your own language")
-    Print("  |cffffff00/glyphic import <code>|r  - add a shared language from a code")
-    Print("  |cffffff00/glyphic export [name]|r  - get a shareable code for a custom language")
-    Print("  |cffffff00/glyphic share [player]|r  - send your custom language to a target/group")
-    Print("  |cffffff00/glyphic decode [lang] <text>|r  - decode translated text back to english")
-    Print("  |cffffff00/glyphic encode [lang] [strength] <text>|r  - preview translation output")
-    Print("  |cffffff00/glyphic roundtrip [lang] [strength] <text>|r  - encode then decode (self-test)")
-    Print("  |cffffff00/glyphic fluency <0-100>|r  - set your fluency (= how you speak it) in the current language")
-    Print("  |cffffff00/glyphic color [lang] [hex]|r  - per-language chat colors (|cffffff00/glyphic color|r for options)")
-    Print("  |cffffff00/glyphic names [on|off|color|clear]|r  - leave player names readable in your speech")
-    Print("  |cffffff00/glyphic minimap|r  - show/hide the minimap button")
-    Print("  |cffffff00/glyphic output <1-N|default>|r  - send translations to a chat window")
-    Print("  |cffffff00/glyphic native <language>|r  - the tongue you fall back on (|cffffff00none|r to switch off)")
-    Print("  |cffffff00/glyphic tag [on|off]|r  - show fluency in the [Language] tag (e.g. [Partial Orcish])")
-    Print("  |cffffff00/glyphic game|r  - play the Decipher language trainer")
-    Print("  |cffffff00/glyphic accent [on|off|<id>|list]|r  - speak in a dialect accent")
-    Print("  |cffffff00/glyphic accentstrength <0-100>|r  - set accent thickness")
-    Print("  |cffffff00/glyphic accenttails <0-100>|r  - how often lines end with a flourish (0 = never)")
-    Print("  |cffffff00/glyphic phrases|r  - lines spoken when you cast or emote (page; /glyphic cast also works)")
-    Print("  |cffffff00/glyphic cast on|off|r  - toggle spell phrases")
-    Print("  |cffffff00/glyphic cast test [spell]|r  - show what a spell would say (sends nothing)")
-    Print("  |cffffff00/glyphic cast status|r  - settings, plus whether chat is blocked right now")
-    Print("  |cffffff00/glyphic walkup [show|hide|reset]|r  - think out loud in /say a line at a time, show/hide its button, or drop an unfinished one")
-    Print("  |cffffff00/glyphic typing [on|off|test]|r  - show nearby players when you're typing, or preview who's-typing to move it")
-    Print("  |cffffff00/glyphic say <text>|r  - say a translated line once")
-    Print("  |cffffff00/glyphic yell <text>|r  - yell a translated line once")
-    Print("  |cffffff00/glyphic p <text>|r  - preview a translation (only you see it)")
-    Print("  |cffffff00/glyphic autodisable on|off|r  - pause translation in instances (accents keep working)")
-    Print("  |cffffff00/glyphic debug|r  - diagnostics (hook status + live test)")
+    Print(L["commands (also |cffffff00/tongues|r):"])
+    Print(L["  |cffffff00/glyphic|r  - open the config panel"])
+    Print(L["  |cffffff00/glyphic on|off|r  - speak in character / out of character"])
+    Print(L["  |cffffff00/glyphic ic|r  - toggle in character (same as the keybind and the bar)"])
+    Print(L["  |cffffff00/glyphic lang <id>|r  - set language (see /glyphic list)"])
+    Print(L["  |cffffff00/glyphic accent <id|off>|r  - set your accent (see /glyphic accent list)"])
+    Print(L["  |cffffff00/glyphic next|r / |cffffff00prev|r  - cycle your favorites (or learned languages)"])
+    Print(L["  |cffffff00/glyphic fav [id]|r  - favorite/unfavorite a language (no id = the current one)"])
+    Print(L["  |cffffff00/glyphic fav list|off|r  - show or clear your favorites"])
+    Print(L["  |cffffff00/glyphic favonly [on|off]|r  - cycle only favorites (the star on the bar)"])
+    Print(L["  |cffffff00/glyphic list|r  - list available languages"])
+    Print(L["  |cffffff00/glyphic learned|r  - list languages you understand"])
+    Print(L["  |cffffff00/glyphic custom|r  - create your own language"])
+    Print(L["  |cffffff00/glyphic import <code>|r  - add a shared language from a code"])
+    Print(L["  |cffffff00/glyphic export [name]|r  - get a shareable code for a custom language"])
+    Print(L["  |cffffff00/glyphic share [player]|r  - send your custom language to a target/group"])
+    Print(L["  |cffffff00/glyphic decode [lang] <text>|r  - decode translated text back to english"])
+    Print(L["  |cffffff00/glyphic encode [lang] [strength] <text>|r  - preview translation output"])
+    Print(L["  |cffffff00/glyphic roundtrip [lang] [strength] <text>|r  - encode then decode (self-test)"])
+    Print(L["  |cffffff00/glyphic fluency <0-100>|r  - set your fluency (= how you speak it) in the current language"])
+    Print(L["  |cffffff00/glyphic color [lang] [hex]|r  - per-language chat colors (|cffffff00/glyphic color|r for options)"])
+    Print(L["  |cffffff00/glyphic names [on|off|color|clear]|r  - leave player names readable in your speech"])
+    Print(L["  |cffffff00/glyphic minimap|r  - show/hide the minimap button"])
+    Print(L["  |cffffff00/glyphic output <1-N|default>|r  - send translations to a chat window"])
+    Print(L["  |cffffff00/glyphic native <language>|r  - the tongue you fall back on (|cffffff00none|r to switch off)"])
+    Print(L["  |cffffff00/glyphic tag [on|off]|r  - show fluency in the [Language] tag (e.g. [Partial Orcish])"])
+    Print(L["  |cffffff00/glyphic game|r  - play the Decipher language trainer"])
+    Print(L["  |cffffff00/glyphic accent [on|off|<id>|list]|r  - speak in a dialect accent"])
+    Print(L["  |cffffff00/glyphic accentstrength <0-100>|r  - set accent thickness"])
+    Print(L["  |cffffff00/glyphic accenttails <0-100>|r  - how often lines end with a flourish (0 = never)"])
+    Print(L["  |cffffff00/glyphic phrases|r  - lines spoken when you cast or emote (page; /glyphic cast also works)"])
+    Print(L["  |cffffff00/glyphic cast on|off|r  - toggle spell phrases"])
+    Print(L["  |cffffff00/glyphic cast test [spell]|r  - show what a spell would say (sends nothing)"])
+    Print(L["  |cffffff00/glyphic cast status|r  - settings, plus whether chat is blocked right now"])
+    Print(L["  |cffffff00/glyphic walkup [show|hide|reset]|r  - think out loud in /say a line at a time, show/hide its button, or drop an unfinished one"])
+    Print(L["  |cffffff00/glyphic typing [on|off|test]|r  - show nearby players when you're typing, or preview who's-typing to move it"])
+    Print(L["  |cffffff00/glyphic say <text>|r  - say a translated line once"])
+    Print(L["  |cffffff00/glyphic yell <text>|r  - yell a translated line once"])
+    Print(L["  |cffffff00/glyphic p <text>|r  - preview a translation (only you see it)"])
+    Print(L["  |cffffff00/glyphic autodisable on|off|r  - pause translation in instances (accents keep working)"])
+    Print(L["  |cffffff00/glyphic debug|r  - diagnostics (hook status + live test)"])
 end
 
 local function handleSlash(input)
@@ -4082,29 +4104,29 @@ local function handleSlash(input)
         local arg = string.lower(rest or ""):gsub("^%s+", ""):gsub("%s+$", "")
         if arg == "" then
             local m = motherTongue()
-            Print(m and ("Native dialect is |cffffff00" .. Language.GetLanguageName(m)
-                    .. "|r. Words your fluency doesn't cover come out in it, and"
-                    .. " speaking None is speaking it. Speak Common at full fluency for plain English.")
-                or "No native dialect. Words your fluency doesn't cover stay in English.")
-            Print("  |cffffff00/glyphic native <language>|r or |cffffff00/glyphic native none|r")
+            Print(m and string.format(L["Native dialect is |cffffff00%s|r. Words your fluency "
+                    .. "doesn't cover come out in it, and speaking None is speaking it. Speak "
+                    .. "Common at full fluency for plain English."], Language.GetLanguageName(m))
+                or L["No native dialect. Words your fluency doesn't cover stay in English."])
+            Print(L["  |cffffff00/glyphic native <language>|r or |cffffff00/glyphic native none|r"])
         elseif arg == "none" or arg == "off" or arg == "clear" then
             ns.SetMotherTongue(nil)
-            Print("Native dialect cleared. The rest of your speech stays in English.")
+            Print(L["Native dialect cleared. The rest of your speech stays in English."])
         elseif not Language.IsValid(arg) then
-            Print("Unknown language '|cffff0000" .. arg .. "|r'. Use |cffffff00/glyphic list|r.")
+            Print(string.format(L["Unknown language '|cffff0000%s|r'. Use |cffffff00/glyphic list|r."], arg))
         elseif Language.IsPlain(arg) then
             -- Falling back to plain speech is what having no mother tongue
             -- already does, so accepting this would leave the setting reading
             -- as if it were on while changing nothing.
-            Print("|cffffff00" .. Language.GetLanguageName(arg)
-                .. "|r reads as ordinary speech, so there is nothing to fall back to."
-                .. " Use |cffffff00/glyphic native none|r for that.")
+            Print(string.format(L["|cffffff00%s|r reads as ordinary speech, so there is nothing "
+                .. "to fall back to. Use |cffffff00/glyphic native none|r for that."],
+                Language.GetLanguageName(arg)))
         else
             ns.SetMotherTongue(arg)
-            Print("Native dialect set to |cffffff00" .. Language.GetLanguageName(arg)
-                .. "|r, which you speak fluently. Words your fluency in another language"
-                .. " doesn't cover will come out in it, and speaking None is speaking it."
-                .. " Speak Common at full fluency for plain English.")
+            Print(string.format(L["Native dialect set to |cffffff00%s|r, which you speak fluently. "
+                .. "Words your fluency in another language doesn't cover will come out in it, "
+                .. "and speaking None is speaking it. Speak Common at full fluency for plain English."],
+                Language.GetLanguageName(arg)))
         end
     elseif cmd == "next" or cmd == "cycle" then
         ns.CycleLanguage(1)
@@ -4129,18 +4151,18 @@ local function handleSlash(input)
         else db.favOnly = not db.favOnly end
         if db.favOnly then
             local n = #ns.GetFavorites()
-            Print("cycling walks |cffffd100favorites only|r" ..
-                (n == 0 and " |cff808080(none set yet, so it still walks learned languages)|r" or
+            Print(L["cycling walks |cffffd100favorites only|r"] ..
+                (n == 0 and L[" |cff808080(none set yet, so it still walks learned languages)|r"] or
                  " (" .. n .. ")") .. ".")
         else
-            Print("cycling walks |cffffff00every language you've learned|r.")
+            Print(L["cycling walks |cffffff00every language you've learned|r."])
         end
         if ns.OnSettingsChanged then ns.OnSettingsChanged() end
     elseif cmd == "quest" or cmd == "quests" then
         -- "Nothing in my journal is garbled" has four unrelated causes and
         -- they look identical from the chair. This says which one it is.
         if not ns.QuestText then
-            Print("quest text is not loaded.")
+            Print(L["quest text is not loaded."])
         elseif string.lower(rest or "") == "reset" and ns.Challenge
             and ns.Challenge.IsLocked("learned") then
             -- Forgetting which tongue every quest was offered in would put
@@ -4149,11 +4171,13 @@ local function handleSlash(input)
             Print(ns.Challenge.LockReason())
         elseif string.lower(rest or "") == "reset" then
             local n = ns.QuestText.ForgetAll()
-            Print("forgot the tongue of |cffffff00" .. n .. "|r quest"
-                .. (n == 1 and "" or "s") .. ". They read in your own faction's "
-                .. "tongue until you next stand in front of their givers.")
+            Print(string.format(n == 1
+                and L["forgot the tongue of |cffffff00%d|r quest. They read in your own faction's "
+                    .. "tongue until you next stand in front of their givers."]
+                or L["forgot the tongue of |cffffff00%d|r quests. They read in your own faction's "
+                    .. "tongue until you next stand in front of their givers."], n))
         else
-            Print("quest text, right now:")
+            Print(L["quest text, right now:"])
             for _, line in ipairs((ns.QuestText.Report())) do
                 Print("  " .. line)
             end
@@ -4161,8 +4185,9 @@ local function handleSlash(input)
     elseif cmd == "toast" then
         -- Six looks is a choice you make by looking, not by reading a list of
         -- adjectives, so every branch here ends with one on the screen.
+        --@l10n-off@ undocumented preview command.
         if not ns.Toast then
-            Print("the toast is not loaded.")
+            Print(L["the toast is not loaded."])
         else
             local want = string.lower(rest or "")
             if want == "next" then
@@ -4181,13 +4206,15 @@ local function handleSlash(input)
                 for _, id in ipairs(ns.Toast.StyleNames()) do
                     Print("  |cffffff00" .. id .. "|r  " .. (ns.Toast.StyleLabel(id) or ""))
                 end
-                Print("  |cffffd200/glyphic toast next|r steps through them.")
+                Print(L["  |cffffd200/glyphic toast next|r steps through them."])
                 ns.Toast.Preview()
             end
         end
+        --@l10n-on@
     elseif cmd == "timings" or cmd == "timing" then
         -- Undocumented on purpose: this is for answering "why did that take so
         -- long" with a number instead of a guess, not a setting anybody tunes.
+        --@l10n-off@
         local rows = ns.Compat.Timings()
         if #rows == 0 then
             Print("nothing timed yet. Open the thing that felt slow, then run this again.")
@@ -4198,6 +4225,7 @@ local function handleSlash(input)
                     r.worst, r.label, r.count, r.count == 1 and "" or "s"))
             end
         end
+        --@l10n-on@
     elseif cmd == "list" or cmd == "langs" then
         listLanguages()
     elseif cmd == "learned" then
@@ -4206,14 +4234,14 @@ local function handleSlash(input)
         if ns.OpenCustomConfig then ns.OpenCustomConfig() end
     elseif cmd == "import" then
         if rest == "" then
-            Print("Usage: |cffffff00/glyphic import <share code>|r (or paste it in the Create Language panel).")
+            Print(L["Usage: |cffffff00/glyphic import <share code>|r (or paste it in the Create Language panel)."])
         else
             local ok, idOrErr = ns.ImportCustomLanguage(rest)
             if ok then
-                Print("Imported language |cffffff00" .. Language.GetLanguageName(idOrErr) .. "|r.")
+                Print(string.format(L["Imported language |cffffff00%s|r."], Language.GetLanguageName(idOrErr)))
                 if ns.OpenCustomConfig then ns.OpenCustomConfig() end
             else
-                Print("Import failed: " .. tostring(idOrErr))
+                Print(string.format(L["Import failed: %s"], tostring(idOrErr)))
             end
         end
     elseif cmd == "export" then
@@ -4221,14 +4249,15 @@ local function handleSlash(input)
         if id and Language.IsCustom(id) then
             if ns.OpenCustomConfig then ns.OpenCustomConfig() end
             if ns.ShowExportCode then ns.ShowExportCode(id) end
-            Print("Share code for |cffffff00" .. Language.GetLanguageName(id) .. "|r is in the Create Language panel -- select it and copy.")
+            Print(string.format(L["Share code for |cffffff00%s|r is in the Create Language panel -- select it and copy."],
+                Language.GetLanguageName(id)))
         else
-            Print("Set a custom language first, or use |cffffff00/glyphic export <name>|r.")
+            Print(L["Set a custom language first, or use |cffffff00/glyphic export <name>|r."])
         end
     elseif cmd == "share" then
         local id = GlyphicDB.language
         if not (id and Language.IsCustom(id)) then
-            Print("Select one of your custom languages first (it's the language you're currently speaking).")
+            Print(L["Select one of your custom languages first (it's the language you're currently speaking)."])
         else
             local target = (rest ~= "" and rest) or (UnitName and UnitExists and UnitExists("target") and UnitIsPlayer and UnitIsPlayer("target") and UnitName("target")) or nil
             local ok, msg = ns.ShareCustomLanguage(id, target)
@@ -4248,15 +4277,15 @@ local function handleSlash(input)
         elseif arg == "export" or arg == "save" then
             if ns.OpenProfileConfig then ns.OpenProfileConfig() end
             if ns.ShowProfileCode then ns.ShowProfileCode() end
-            Print("Your profile code is in the Profiles panel -- it is already selected, so press Ctrl+C.")
+            Print(L["Your profile code is in the Profiles panel -- it is already selected, so press Ctrl+C."])
         elseif arg == "import" or arg == "load" or arg == "restore" then
             if tail == "" then
                 if ns.OpenProfileConfig then ns.OpenProfileConfig() end
-                Print("Paste the code into the Profiles panel, or use |cffffff00/glyphic profile import <code>|r.")
+                Print(L["Paste the code into the Profiles panel, or use |cffffff00/glyphic profile import <code>|r."])
             else
                 local parsed, err = Profile.Parse(tail)
                 if not parsed then
-                    Print("|cffff0000That code was refused:|r " .. tostring(err))
+                    Print(string.format(L["|cffff0000That code was refused:|r %s"], tostring(err)))
                 else
                     -- Confirmed even from the command line. This overwrites
                     -- every setting on the character, and a mistyped command
@@ -4265,7 +4294,7 @@ local function handleSlash(input)
                 end
             end
         else
-            Print("Usage: |cffffff00/glyphic profile export|r or |cffffff00/glyphic profile import <code>|r.")
+            Print(L["Usage: |cffffff00/glyphic profile export|r or |cffffff00/glyphic profile import <code>|r."])
         end
     elseif cmd == "challenge" or cmd == "challenges" then
         challengeCommand(rest)
@@ -4288,9 +4317,11 @@ local function handleSlash(input)
         elseif n then
             n = math.max(0, math.min(100, math.floor(n + 0.5)))
             ns.SetLanguageFluency(langId, n / 100)
-            Print("Fluency in |cffffff00" .. Language.GetLanguageName(langId) .. "|r set to |cffffff00" .. n .. "%|r.")
+            Print(string.format(L["Fluency in |cffffff00%s|r set to |cffffff00%d%%|r."],
+                Language.GetLanguageName(langId), n))
         else
-            Print("Your fluency in |cffffff00" .. Language.GetLanguageName(langId) .. "|r is |cffffff00" .. getStrength() .. "%|r. Use |cffffff00/glyphic fluency <0-100>|r.")
+            Print(string.format(L["Your fluency in |cffffff00%s|r is |cffffff00%d%%|r. Use |cffffff00/glyphic fluency <0-100>|r."],
+                Language.GetLanguageName(langId), getStrength()))
         end
     elseif cmd == "accent" then
         migrateDB()
@@ -4305,14 +4336,14 @@ local function handleSlash(input)
             if a.id == ns.Accent.NONE then
                 a.id = (a.lastId and ns.Accent.IsValid(a.lastId) and a.lastId) or ns.Accent.DEFAULT
             end
-            Print("Accent set to |cffffff00" .. ns.Accent.GetAccentName(a.id) .. "|r.")
+            Print(string.format(L["Accent set to |cffffff00%s|r."], ns.Accent.GetAccentName(a.id)))
         elseif arg == "off" or arg == "none" then
             if a.id ~= ns.Accent.NONE then a.lastId = a.id end
             a.id = ns.Accent.NONE
-            Print("Speaking |cffffff00plainly|r (no accent).")
+            Print(L["Speaking |cffffff00plainly|r (no accent)."])
         elseif arg == "list" then
             if ns.Accent then
-                Print("Accents:")
+                Print(L["Accents:"])
                 local list = ns.Accent.GetAccents()
                 for i = 1, #list do
                     Print("  |cffffff00" .. list[i].id .. "|r - " .. list[i].name)
@@ -4320,9 +4351,9 @@ local function handleSlash(input)
             end
         elseif ns.Accent and ns.Accent.IsValid(arg) then
             a.id = arg
-            Print("Accent set to |cffffff00" .. ns.Accent.GetAccentName(arg) .. "|r.")
+            Print(string.format(L["Accent set to |cffffff00%s|r."], ns.Accent.GetAccentName(arg)))
         else
-            Print("Unknown accent. Use /glyphic accent list.")
+            Print(L["Unknown accent. Use /glyphic accent list."])
         end
         if ns.OnSettingsChanged then ns.OnSettingsChanged() end
     elseif cmd == "accentstrength" then
@@ -4330,9 +4361,9 @@ local function handleSlash(input)
         local n = tonumber(rest)
         if n then
             GlyphicDB.accent.strength = math.max(0, math.min(100, math.floor(n + 0.5)))
-            Print("Accent strength set to |cffffff00" .. GlyphicDB.accent.strength .. "%|r.")
+            Print(string.format(L["Accent strength set to |cffffff00%d%%|r."], GlyphicDB.accent.strength))
         else
-            Print("Accent strength is |cffffff00" .. (GlyphicDB.accent.strength or 100) .. "%|r. Use /glyphic accentstrength <0-100>.")
+            Print(string.format(L["Accent strength is |cffffff00%d%%|r. Use /glyphic accentstrength <0-100>."], GlyphicDB.accent.strength or 100))
         end
         if ns.OnSettingsChanged then ns.OnSettingsChanged() end
     elseif cmd == "accenttails" then
@@ -4342,11 +4373,11 @@ local function handleSlash(input)
         if n then
             a.tails = math.max(0, math.min(100, math.floor(n + 0.5)))
             if ns.Accent then ns.Accent.SetTailFrequency(a.tails) end
-            Print(("Accent interjections set to |cffffff00%d|r (%s).")
+            Print(L["Accent interjections set to |cffffff00%d|r (%s)."]
                 :format(a.tails, ns.Accent and ns.Accent.DescribeTailFrequency(a.tails) or "?"))
         else
             local cur = a.tails or (ns.Accent and ns.Accent.TAIL_DIAL_DEFAULT) or 40
-            Print(("Accent interjections are |cffffff00%d|r (%s). Use /glyphic accenttails <0-100>; 0 turns them off.")
+            Print(L["Accent interjections are |cffffff00%d|r (%s). Use /glyphic accenttails <0-100>; 0 turns them off."]
                 :format(cur, ns.Accent and ns.Accent.DescribeTailFrequency(cur) or "?"))
         end
         if ns.OnSettingsChanged then ns.OnSettingsChanged() end
@@ -4362,44 +4393,42 @@ local function handleSlash(input)
         else
             GlyphicDB.tagFluency = not GlyphicDB.tagFluency
         end
-        Print("Messages always start with [Language]. Fluency prefix "
-            .. (GlyphicDB.tagFluency
-                and "|cff00ff00ON|r (e.g. [Partial Orcish])"
-                or "|cffff0000OFF|r") .. ".")
+        Print(GlyphicDB.tagFluency
+            and L["Messages always start with [Language]. Fluency prefix |cff00ff00ON|r (e.g. [Partial Orcish])."]
+            or L["Messages always start with [Language]. Fluency prefix |cffff0000OFF|r."])
         if ns.OnSettingsChanged then ns.OnSettingsChanged() end
     elseif cmd == "names" then
         migrateDB()
         if not ns.Names then
-            Print("Name protection is unavailable on this install.")
+            Print(L["Name protection is unavailable on this install."])
             return
         end
         local arg = string.lower(rest or "")
         if arg == "on" or arg == "off" then
             ns.Names.SetEnabled(arg == "on")
-            Print("Player names in your speech: "
-                .. (arg == "on" and "|cff00ff00left readable|r" or "|cffff0000translated with everything else|r") .. ".")
+            Print(arg == "on" and L["Player names in your speech: |cff00ff00left readable|r."]
+                or L["Player names in your speech: |cffff0000translated with everything else|r."])
             if ns.OnSettingsChanged then ns.OnSettingsChanged() end
             return
         end
         if arg == "clear" then
             ns.Names.Clear()
             ns.Names.RefreshRoster()
-            Print("Forgot every remembered name and rebuilt from your group.")
+            Print(L["Forgot every remembered name and rebuilt from your group."])
             return
         end
         if arg == "color" or arg == "colour" then
             ns.Names.SetHighlightEnabled(not ns.Names.HighlightEnabled())
-            Print("Protected names are "
-                .. (ns.Names.HighlightEnabled()
-                    and "|cff00ff00colored|r in your chat window"
-                    or "|cffff0000left in the line's own color|r") .. ".")
+            Print(ns.Names.HighlightEnabled()
+                and L["Protected names are |cff00ff00colored|r in your chat window."]
+                or L["Protected names are |cffff0000left in the line's own color|r."])
             if ns.OnSettingsChanged then ns.OnSettingsChanged() end
             return
         end
         local list = ns.Names.List()
-        Print("Name protection is "
-            .. (ns.Names.IsEnabled() and "|cff00ff00on|r" or "|cffff0000off|r")
-            .. ", " .. #list .. " name(s) remembered.")
+        Print(string.format(ns.Names.IsEnabled()
+            and L["Name protection is |cff00ff00on|r, %d name(s) remembered."]
+            or L["Name protection is |cffff0000off|r, %d name(s) remembered."], #list))
         if #list > 0 then
             -- Long enough lists are unreadable in chat and this is a debug aid,
             -- so show a window of it rather than paging the whole roster out.
@@ -4409,13 +4438,14 @@ local function handleSlash(input)
             for i = 1, math.min(#list, 25) do
                 shown[i] = Colors and Colors.Wrap(list[i], ns.Names.ColorFor(list[i])) or list[i]
             end
-            Print(table.concat(shown, ", ") .. (#list > 25 and (", and " .. (#list - 25) .. " more") or ""))
+            Print(table.concat(shown, ", ")
+                .. (#list > 25 and string.format(L[", and %d more"], #list - 25) or ""))
         end
-        Print("Use |cffffff00/glyphic names on|off|r, |cffffff00/glyphic names color|r, or |cffffff00/glyphic names clear|r to reset the list.")
+        Print(L["Use |cffffff00/glyphic names on|off|r, |cffffff00/glyphic names color|r, or |cffffff00/glyphic names clear|r to reset the list."])
     elseif cmd == "color" or cmd == "colour" or cmd == "colors" or cmd == "colours" then
         migrateDB()
         if not Colors then
-            Print("Colors are unavailable on this install.")
+            Print(L["Colors are unavailable on this install."])
             return
         end
         -- "<id> <hex>" and "<id> reset" both start with a language, so the
@@ -4423,21 +4453,21 @@ local function handleSlash(input)
         local first, second = string.match(rest or "", "^(%S*)%s*(.*)$")
         local arg = string.lower(first or "")
         if arg == "" then
-            local function state(v) return v and "|cff00ff00on|r" or "|cffff0000off|r" end
-            Print("Tag color " .. state(Colors.TagsEnabled())
-                .. ", speech tint " .. state(Colors.SpeechEnabled())
-                .. ", in-game languages " .. state(Colors.RealLanguagesEnabled()) .. ".")
-            Print("  |cffffff00/glyphic color <lang> <hex>|r  - e.g. /glyphic color demonic ff9e5e")
-            Print("  |cffffff00/glyphic color <lang> reset|r  - back to the shipped color")
-            Print("  |cffffff00/glyphic color list|r  - show every language's color")
-            Print("  |cffffff00/glyphic color tags on|off|r  - color the [Language] tag")
-            Print("  |cffffff00/glyphic color speech on|off|r  - tint the spoken words (independent of tags)")
-            Print("  |cffffff00/glyphic color ingame on|off|r, |cffffff00/glyphic color off|r (all), |cffffff00resetall|r")
+            local function state(v) return v and L["|cff00ff00on|r"] or L["|cffff0000off|r"] end
+            Print(string.format(L["Tag color %s, speech tint %s, in-game languages %s."],
+                state(Colors.TagsEnabled()), state(Colors.SpeechEnabled()),
+                state(Colors.RealLanguagesEnabled())))
+            Print(L["  |cffffff00/glyphic color <lang> <hex>|r  - e.g. /glyphic color demonic ff9e5e"])
+            Print(L["  |cffffff00/glyphic color <lang> reset|r  - back to the shipped color"])
+            Print(L["  |cffffff00/glyphic color list|r  - show every language's color"])
+            Print(L["  |cffffff00/glyphic color tags on|off|r  - color the [Language] tag"])
+            Print(L["  |cffffff00/glyphic color speech on|off|r  - tint the spoken words (independent of tags)"])
+            Print(L["  |cffffff00/glyphic color ingame on|off|r, |cffffff00/glyphic color off|r (all), |cffffff00resetall|r"])
         elseif arg == "tags" then
             local v = string.lower(second or "")
             Colors.SetTagsEnabled(v == "on" or (v ~= "off" and not Colors.TagsEnabled()))
-            Print("Tag color " .. (Colors.TagsEnabled()
-                and "|cff00ff00on|r" or "|cffff0000off|r -- tags keep the channel's own color") .. ".")
+            Print(Colors.TagsEnabled() and L["Tag color |cff00ff00on|r."]
+                or L["Tag color |cffff0000off|r -- tags keep the channel's own color."])
         elseif arg == "on" or arg == "off" then
             -- The bare form is the convenience switch over both axes; "off"
             -- means "stop coloring anything", and "on" restores the shipped
@@ -4445,60 +4475,59 @@ local function handleSlash(input)
             local on = (arg == "on")
             Colors.SetTagsEnabled(on)
             if not on then Colors.SetSpeechEnabled(false) end
-            Print("Language colors " .. (on
-                and "|cff00ff00on|r (tags; add |cffffff00/glyphic color speech on|r for the words)"
-                or "|cffff0000off|r") .. ".")
+            Print(on and L["Language colors |cff00ff00on|r (tags; add |cffffff00/glyphic color speech on|r for the words)."]
+                or L["Language colors |cffff0000off|r."])
         elseif arg == "speech" then
             local v = string.lower(second or "")
             Colors.SetSpeechEnabled(v == "on" or (v ~= "off" and not Colors.SpeechEnabled()))
-            Print("Speech tint " .. (Colors.SpeechEnabled()
-                and "|cff00ff00on|r -- the whole line takes the language color"
-                or "|cffff0000off|r -- only the [Language] tag is colored") .. ".")
+            Print(Colors.SpeechEnabled()
+                and L["Speech tint |cff00ff00on|r -- the whole line takes the language color."]
+                or L["Speech tint |cffff0000off|r -- only the [Language] tag is colored."])
         elseif arg == "ingame" or arg == "real" then
             local v = string.lower(second or "")
             Colors.SetRealLanguagesEnabled(v == "on" or (v ~= "off" and not Colors.RealLanguagesEnabled()))
-            Print("In-game language tint " .. (Colors.RealLanguagesEnabled()
-                and "|cff00ff00on|r -- real Orcish, Darnassian and friends are tinted too"
-                or "|cffff0000off|r") .. ".")
+            Print(Colors.RealLanguagesEnabled()
+                and L["In-game language tint |cff00ff00on|r -- real Orcish, Darnassian and friends are tinted too."]
+                or L["In-game language tint |cffff0000off|r."])
         elseif arg == "resetall" then
             Colors.ResetAll()
-            Print("All language colors reset to their shipped values.")
+            Print(L["All language colors reset to their shipped values."])
         elseif arg == "list" then
-            Print("language colors (|cffffff00/glyphic color <lang> <hex>|r to change):")
+            Print(L["language colors (|cffffff00/glyphic color <lang> <hex>|r to change):"])
             local langs = Language.GetLanguages()
             for i = 1, #langs do
                 local id = langs[i].id
                 local hex = Colors.Hex(id)
-                Print(string.format("  |cff%s%s|r  |cffffff00%s|r%s", hex, langs[i].name, hex,
-                    Colors.IsCustom(id) and " |cff888888(custom)|r" or ""))
+                Print(string.format(L["  |cff%s%s|r  |cffffff00%s|r%s"], hex, langs[i].name, hex,
+                    Colors.IsCustom(id) and L[" |cff888888(custom)|r"] or ""))
             end
         elseif Language.IsValid(arg) then
             local value = string.lower(second or "")
             if value == "" then
                 local hex = Colors.Hex(arg)
-                Print(string.format("|cff%s%s|r is |cffffff00%s|r%s", hex,
+                Print(string.format(L["|cff%s%s|r is |cffffff00%s|r%s"], hex,
                     Language.GetLanguageName(arg), hex,
-                    Colors.IsCustom(arg) and " |cff888888(custom)|r" or " |cff888888(default)|r"))
+                    Colors.IsCustom(arg) and L[" |cff888888(custom)|r"] or L[" |cff888888(default)|r"]))
             -- Before the two mutating branches rather than after them, so the
             -- refusal explains itself. Colors.Set returns false for a fixed
             -- tongue exactly as it does for "mauve", and the fall-through below
             -- would answer a six-digit hex with "that isn't a color".
             elseif Colors.IsFixed and Colors.IsFixed(arg) then
-                Print(string.format("|cff%s%s|r paints itself -- its colour is part of"
-                    .. " the tongue, not a setting.", Colors.Hex(arg),
+                Print(string.format(L["|cff%s%s|r paints itself -- its colour is part of"
+                    .. " the tongue, not a setting."], Colors.Hex(arg),
                     Language.GetLanguageName(arg)))
             elseif value == "reset" or value == "default" then
                 Colors.Reset(arg)
-                Print(string.format("|cff%s%s|r reset to |cffffff00%s|r.",
+                Print(string.format(L["|cff%s%s|r reset to |cffffff00%s|r."],
                     Colors.Hex(arg), Language.GetLanguageName(arg), Colors.Hex(arg)))
             elseif Colors.Set(arg, value) then
-                Print(string.format("|cff%s%s|r is now |cffffff00%s|r.",
+                Print(string.format(L["|cff%s%s|r is now |cffffff00%s|r."],
                     Colors.Hex(arg), Language.GetLanguageName(arg), Colors.Hex(arg)))
             else
-                Print("That isn't a color. Use six hex digits, e.g. |cffffff00ff9e5e|r.")
+                Print(L["That isn't a color. Use six hex digits, e.g. |cffffff00ff9e5e|r."])
             end
         else
-            Print("Unknown language '" .. arg .. "'. Use |cffffff00/glyphic color list|r.")
+            Print(string.format(L["Unknown language '%s'. Use |cffffff00/glyphic color list|r."], arg))
         end
         if ns.OnSettingsChanged then ns.OnSettingsChanged() end
     elseif cmd == "game" or cmd == "learn" or cmd == "trainer" or cmd == "wordle" then
@@ -4507,7 +4536,7 @@ local function handleSlash(input)
         migrateDB()
         GlyphicDB.minimap = GlyphicDB.minimap or {}
         GlyphicDB.minimap.hide = not GlyphicDB.minimap.hide
-        Print("Minimap button " .. (GlyphicDB.minimap.hide and "|cffff0000hidden|r" or "|cff00ff00shown|r") .. ".")
+        Print(GlyphicDB.minimap.hide and L["Minimap button |cffff0000hidden|r."] or L["Minimap button |cff00ff00shown|r."])
         if ns.ApplyMinimapShown then ns.ApplyMinimapShown() end
     elseif cmd == "output" or cmd == "window" or cmd == "out" then
         migrateDB()
@@ -4517,22 +4546,22 @@ local function handleSlash(input)
             local cur = GlyphicDB.outputFrame or 0
             if cur >= 1 then
                 local name = GetChatWindowInfo and GetChatWindowInfo(cur)
-                Print("Translations show in |cffffff00" .. (name and name ~= "" and name or ("Chat window " .. cur)) .. "|r.")
+                Print(string.format(L["Translations show in |cffffff00%s|r."], (name and name ~= "" and name) or string.format(L["Chat window %d"], cur)))
             else
-                Print("Translations show in the |cffffff00default|r chat window.")
+                Print(L["Translations show in the |cffffff00default|r chat window."])
             end
-            Print("Use |cffffff00/glyphic output <1-" .. maxWin .. ">|r or |cffffff00/glyphic output default|r.")
+            Print(string.format(L["Use |cffffff00/glyphic output <1-%d>|r or |cffffff00/glyphic output default|r."], maxWin))
         elseif arg == "default" or arg == "0" or arg == "main" then
             GlyphicDB.outputFrame = 0
-            Print("Translations will show in the |cffffff00default|r chat window.")
+            Print(L["Translations will show in the |cffffff00default|r chat window."])
         else
             local n = tonumber(arg)
             if n and n >= 1 and n <= maxWin then
                 GlyphicDB.outputFrame = n
                 local name = GetChatWindowInfo and GetChatWindowInfo(n)
-                Print("Translations will show in |cffffff00" .. (name and name ~= "" and name or ("Chat window " .. n)) .. "|r.")
+                Print(string.format(L["Translations will show in |cffffff00%s|r."], (name and name ~= "" and name) or string.format(L["Chat window %d"], n)))
             else
-                Print("Usage: |cffffff00/glyphic output <1-" .. maxWin .. ">|r or |cffffff00/glyphic output default|r.")
+                Print(string.format(L["Usage: |cffffff00/glyphic output <1-%d>|r or |cffffff00/glyphic output default|r."], maxWin))
             end
         end
         if ns.OnSettingsChanged then ns.OnSettingsChanged() end
@@ -4551,8 +4580,8 @@ local function handleSlash(input)
         else
             GlyphicDB.autoDisableInInstances = not (GlyphicDB.autoDisableInInstances ~= false)
         end
-        Print("Auto-disable in instances " ..
-            (GlyphicDB.autoDisableInInstances ~= false and "|cff00ff00ON|r" or "|cffff0000OFF|r") .. ".")
+        Print(GlyphicDB.autoDisableInInstances ~= false and L["Auto-disable in instances |cff00ff00ON|r."]
+            or L["Auto-disable in instances |cffff0000OFF|r."])
         if ns.RefreshInstanceState then ns.RefreshInstanceState() end
     elseif cmd == "debug" or cmd == "diag" then
         installSendHook()
@@ -4607,8 +4636,8 @@ end
 local function applyInstanceSuppression(want, left)
     if want and not instanceSuppressed then
         instanceSuppressed = true
-        Print("|cffffd200translation paused inside this instance. Blizzard blocks addons from reading chat during boss fights, so encoded speech can't be decoded here. Accents keep working -- they're plain speech. Translation resumes automatically once you leave.|r")
-        local line = "Glyphic: translation paused in this instance (Blizzard chat restriction). Accents still work. Resumes when you leave."
+        Print(L["|cffffd200translation paused inside this instance. Blizzard blocks addons from reading chat during boss fights, so encoded speech can't be decoded here. Accents keep working -- they're plain speech. Translation resumes automatically once you leave.|r"])
+        local line = L["Glyphic: translation paused in this instance (Blizzard chat restriction). Accents still work. Resumes when you leave."]
         if RaidNotice_AddMessage and RaidWarningFrame then
             RaidNotice_AddMessage(RaidWarningFrame, line, { r = 1, g = 0.82, b = 0.2 })
         elseif UIErrorsFrame and UIErrorsFrame.AddMessage then
@@ -4617,8 +4646,8 @@ local function applyInstanceSuppression(want, left)
         if ns.OnSettingsChanged then ns.OnSettingsChanged() end
     elseif (not want) and instanceSuppressed then
         instanceSuppressed = false
-        Print(left and "|cff33ff33translation resumed|r now that you've left the instance."
-            or "|cff33ff33translation resumed.|r")
+        Print(left and L["|cff33ff33translation resumed|r now that you've left the instance."]
+            or L["|cff33ff33translation resumed.|r"])
         if ns.OnSettingsChanged then ns.OnSettingsChanged() end
     end
 end

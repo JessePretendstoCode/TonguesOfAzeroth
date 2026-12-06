@@ -24,14 +24,72 @@
 ---------------------------------------------------------------------------]]
 
 local ADDON, ns = ...
+local L = ns.L
 ns = ns or {}
 
 local Language = {}
 ns.Language = Language
 
 local floor = math.floor
-local strbyte, strlen, strsub, strupper, strlower = string.byte, string.len, string.sub, string.upper, string.lower
+local strbyte, strlen, strsub, strchar, strfind = string.byte, string.len, string.sub, string.char, string.find
 local gsub = string.gsub
+
+--=========================================================================--
+--  Text: the letters French, Italian, German and Spanish players type
+--=========================================================================--
+-- Chat is UTF-8 and the client's string.lower/upper only know A-Z, so "É" never
+-- became "é" and %a split "Grüße" at the ü. Covered: Latin-1 (U+00C0-U+00FF,
+-- lead byte \195) and Latin Extended-A (\196, \197) for œ and Ÿ. Every helper
+-- returns exactly what the plain string function did for ASCII, because English
+-- output is a wire format: one changed byte and older clients stop decoding it.
+local asciiLower, asciiUpper = string.lower, string.upper
+
+local function strlower(s)
+    s = asciiLower(s)
+    if not strfind(s, "[\195\197]") then return s end
+    s = gsub(s, "\195([\128-\158])", function(c)
+        local b = strbyte(c)
+        if b ~= 151 then return "\195" .. strchar(b + 32) end -- 151 is the multiplication sign
+    end)
+    return (gsub(gsub(s, "\197\146", "\197\147"), "\197\184", "\195\191"))
+end
+
+local function strupper(s)
+    s = asciiUpper(s)
+    if not strfind(s, "[\195\197]") then return s end
+    s = gsub(s, "\195([\160-\190])", function(c)
+        local b = strbyte(c)
+        if b ~= 183 then return "\195" .. strchar(b - 32) end -- 183 is the division sign
+    end)
+    return (gsub(gsub(s, "\197\147", "\197\146"), "\195\191", "\197\184"))
+end
+
+-- Letters, not bytes: "été" is three letters and five bytes, and the parser picks
+-- its replacement by length.
+local function charLen(s)
+    local _, continuation = gsub(s, "[\128-\191]", "")
+    return strlen(s) - continuation
+end
+
+local function firstChar(s)
+    local b = strbyte(s, 1)
+    if b and b >= 192 then return strsub(s, 1, 2) end
+    return strsub(s, 1, 1)
+end
+
+-- A word starts on a letter or a Latin lead byte and continues through letters,
+-- continuation bytes, apostrophes and hyphens. Lead bytes outside \195-\197 end
+-- it, which is what keeps « » ¿ ¡ (\194) and ’ … (\226) out of the word.
+local WORD_PATTERN = "[%a\195-\197][%a\128-\191\195-\197'-]*"
+
+ns.Text = {
+    Lower = strlower,
+    Upper = strupper,
+    Len = charLen,
+    First = firstChar,
+    WORD = WORD_PATTERN,
+    LETTER = "[%a\195-\197]",
+}
 
 -- What a character speaks until they choose otherwise. "None" is a real
 -- selection meaning "speak plainly", not an absence of one.
@@ -948,7 +1006,7 @@ local function generateWord(lower, lang)
     local gen = lang.generator
     local rng = makeRNG(hashString(key) + 1)
 
-    local target = strlen(lower)
+    local target = charLen(lower)
     if target < 2 then target = 2 end
     if target > MAX_WORD_LEN then target = MAX_WORD_LEN end
 
@@ -970,17 +1028,18 @@ end
 --=========================================================================--
 --  Capitalisation helpers so translated text mirrors the original casing.
 --=========================================================================--
-local function isUpper(ch) return ch >= "A" and ch <= "Z" end
+local function isUpper(ch) return strlower(ch) ~= ch end
 
 local function applyCase(original, translated)
     if strlen(original) == 0 or strlen(translated) == 0 then
         return translated
     end
-    if strlen(original) > 1 and strupper(original) == original then
+    if charLen(original) > 1 and strupper(original) == original then
         return strupper(translated)
     end
-    if isUpper(strsub(original, 1, 1)) then
-        return strupper(strsub(translated, 1, 1)) .. strsub(translated, 2)
+    if isUpper(firstChar(original)) then
+        local first = firstChar(translated)
+        return strupper(first) .. strsub(translated, #first + 1)
     end
     return translated
 end
@@ -990,12 +1049,12 @@ end
 --=========================================================================--
 local function bucketWord(lower, lang)
     local words = lang.words
-    local L = strlen(lower)
-    if L > MAX_WORD_LEN then L = MAX_WORD_LEN end
-    while L >= 1 and not words[L] do
-        L = L - 1
+    local len = charLen(lower)
+    if len > MAX_WORD_LEN then len = MAX_WORD_LEN end
+    while len >= 1 and not words[len] do
+        len = len - 1
     end
-    local bucket = words[L]
+    local bucket = words[len]
     if not bucket or #bucket == 0 then
         return lower -- no bucket found: leave unchanged
     end
@@ -1154,18 +1213,18 @@ end
 
 -- Register (or replace) a custom generated language. Returns ok, idOrErr.
 function Language.RegisterCustom(def)
-    if type(def) ~= "table" then return false, "definition must be a table" end
+    if type(def) ~= "table" then return false, L["definition must be a table"] end
     local id = Language.MakeCustomId(def.id or def.name)
-    if id == "" then return false, "invalid id/name" end
+    if id == "" then return false, L["invalid id/name"] end
     if LANGUAGES[id] and not LANGUAGES[id].custom then
-        return false, "'" .. id .. "' is a built-in language"
+        return false, string.format(L["'%s' is a built-in language"], id)
     end
 
     local name = type(def.name) == "string" and def.name:gsub("^%s+", ""):gsub("%s+$", "") or ""
     if name == "" then name = id end
 
     local nuclei = cleanPool(def.nuclei)
-    if #nuclei == 0 then return false, "needs at least one vowel sound" end
+    if #nuclei == 0 then return false, L["needs at least one vowel sound"] end
     local onsets = cleanPool(def.onsets, { "" })
     local codas  = cleanPool(def.codas, { "" })
 
@@ -1261,22 +1320,22 @@ end
 
 -- Parse a share code back into a def (does NOT register). Returns def or nil,err.
 function Language.ImportShareString(code)
-    if type(code) ~= "string" then return nil, "empty code" end
+    if type(code) ~= "string" then return nil, L["empty code"] end
     code = code:gsub("%s", "")
-    if code == "" then return nil, "empty code" end
+    if code == "" then return nil, L["empty code"] end
     if strsub(code, 1, #SHARE_PREFIX) == SHARE_PREFIX then
         code = strsub(code, #SHARE_PREFIX + 1)
     end
     local ok, payload = pcall(base64dec, code)
     if not ok or type(payload) ~= "string" or payload == "" then
-        return nil, "that doesn't look like a share code"
+        return nil, L["that doesn't look like a share code"]
     end
 
     local parts = {}
     for field in (payload .. SHARE_SEP):gmatch("(.-)" .. SHARE_SEP) do
         parts[#parts + 1] = field
     end
-    if parts[1] ~= "2" then return nil, "unsupported share-code version" end
+    if parts[1] ~= "2" then return nil, L["unsupported share-code version"] end
 
     local function split(csvs)
         local out = {}
@@ -1294,13 +1353,13 @@ function Language.ImportShareString(code)
         nuclei = split(parts[6]),
         codas = split(parts[7]),
     }
-    if not def.id or def.id == "" then return nil, "share code is missing an id" end
-    if #def.nuclei == 0 then return nil, "share code has no vowel sounds" end
+    if not def.id or def.id == "" then return nil, L["share code is missing an id"] end
+    if #def.nuclei == 0 then return nil, L["share code has no vowel sounds"] end
     return def
 end
 
--- Word token pattern: letters plus in-word apostrophes/hyphens (Dun-fel, Ok-Hoga).
-local WORD_PATTERN = "[%a][%a'-]*"
+-- Word token pattern (WORD_PATTERN, under Text above): letters plus in-word
+-- apostrophes/hyphens (Dun-fel, Ok-Hoga, l'homme).
 -- `salt` makes a second, independent gate over the same words, and the native
 -- dialect needs one or it gets nothing.
 --
@@ -1403,7 +1462,7 @@ function Language.ParseKeepList(raw)
     local list, seen = {}, {}
     for entry in raw:gmatch("[^,;\r\n]+") do
         entry = gsub(strlower(entry), "%s+", " "):match("^ ?(.-) ?$")
-        if entry:find("%a") and not seen[entry] then
+        if entry:find(ns.Text.LETTER) and not seen[entry] then
             seen[entry] = true
             list[#list + 1] = entry
         end
@@ -1527,7 +1586,7 @@ function Language.PreviewTranslate(text, def)
 
     local function genWord(lower)
         local rng = makeRNG(hashString("preview:" .. lower) + 1)
-        local target = strlen(lower)
+        local target = charLen(lower)
         if target < 2 then target = 2 elseif target > MAX_WORD_LEN then target = MAX_WORD_LEN end
         local word = ""
         while strlen(word) < target do

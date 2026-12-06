@@ -1,4 +1,5 @@
 local ADDON, ns = ...
+local L = ns.L
 local Compat = ns.Compat
 
 --[[---------------------------------------------------------------------------
@@ -47,25 +48,25 @@ local PUBLIC = { S = true, E = true, Y = true }
 Typing.KINDS, Typing.KIND_CHAT = KINDS, KIND_CHAT
 
 Typing.SHOW_OPTIONS = {
-    { value = "frame",  text = "Floating list" },
-    { value = "plates", text = "Above nameplates" },
-    { value = "both",   text = "Both" },
-    { value = "off",    text = "Off" },
+    { value = "frame",  text = L["Floating list"] },
+    { value = "plates", text = L["Above nameplates"] },
+    { value = "both",   text = L["Both"] },
+    { value = "off",    text = L["Off"] },
 }
 Typing.BACKGROUND_OPTIONS = {
-    { value = "tooltip", text = "Tooltip" },
-    { value = "bronze",  text = "Bronze" },
-    { value = "none",    text = "None" },
+    { value = "tooltip", text = L["Tooltip"] },
+    { value = "bronze",  text = L["Bronze"] },
+    { value = "none",    text = L["None"] },
 }
 Typing.PLATE_TEXT_OPTIONS = {
     { value = "words", text = "typing..." },
-    { value = "name",  text = "Name is typing..." },
-    { value = "dots",  text = "Dots only" },
+    { value = "name",  text = L["Name is typing..."] },
+    { value = "dots",  text = L["Dots only"] },
 }
 Typing.COLOR_OPTIONS = {
-    { value = "chat",   text = "Chat colour" },
-    { value = "class",  text = "Class colour" },
-    { value = "custom", text = "One colour" },
+    { value = "chat",   text = L["Chat colour"] },
+    { value = "class",  text = L["Class colour"] },
+    { value = "custom", text = L["One colour"] },
 }
 
 -- Every display setting, with its default and the range or choices it takes.
@@ -534,7 +535,7 @@ function Typing.ResetPosition()
 end
 
 local function lineFor(entry)
-    return "|cff" .. Typing.NameHex(entry) .. Typing.DisplayName(entry.sender) .. "|r is typing" .. dotText()
+    return string.format(L["%s is typing"], "|cff" .. Typing.NameHex(entry) .. Typing.DisplayName(entry.sender) .. "|r") .. dotText()
 end
 
 local function drawFrame(list)
@@ -594,9 +595,9 @@ function Typing.PlateText(entry)
     local open = "|cff" .. Typing.NameHex(entry)
     if t.plateText == "dots" then return open .. dotText() .. "|r" end
     if t.plateText == "name" then
-        return open .. Typing.DisplayName(entry.sender) .. " is typing" .. dotText() .. "|r"
+        return open .. string.format(L["%s is typing"], Typing.DisplayName(entry.sender)) .. dotText() .. "|r"
     end
-    return open .. "typing" .. dotText() .. "|r"
+    return open .. L["typing"] .. dotText() .. "|r"
 end
 
 local function drawPlates(list)
@@ -693,13 +694,13 @@ function Typing.Command(rest)
         Typing.Preview()
     elseif arg == "on" then
         Typing.SetSharing(true)
-        ns.Print("others nearby can see when you're typing.")
+        ns.Print(L["others nearby can see when you're typing."])
     elseif arg == "off" then
         Typing.SetSharing(false)
-        ns.Print("you no longer show as typing.")
+        ns.Print(L["you no longer show as typing."])
     else
-        ns.Print("|cffffff00/glyphic typing on|off|r - let others see when you're typing; "
-            .. "|cffffff00/glyphic typing test|r - show the list to move it.")
+        ns.Print(L["|cffffff00/glyphic typing on|off|r - let others see when you're typing; "
+            .. "|cffffff00/glyphic typing test|r - show the list to move it."])
     end
     if ns.RefreshTypingPanel then ns.RefreshTypingPanel() end
 end

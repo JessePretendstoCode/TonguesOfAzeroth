@@ -1,4 +1,5 @@
 local ADDON, ns = ...
+local L = ns.L
 local Compat = ns.Compat
 
 --[[---------------------------------------------------------------------------
@@ -961,14 +962,14 @@ end
 -- line it was leading into. Returns what went out.
 function Walkup.Speak(rand)
     if Compat.InChatLockdown() then
-        ns.Print("chat is locked during this encounter, so your walkup stays unsaid.")
+        ns.Print(L["chat is locked during this encounter, so your walkup stays unsaid."])
         return nil
     end
     if not pending then
         rand = rand or math.random
         local thought = Walkup.Compose(rand)
         if not thought then
-            ns.Print("there are no walkup lines for your race or class yet.")
+            ns.Print(L["there are no walkup lines for your race or class yet."])
             return nil
         end
         pending = { pick(Walkup.LEADINS, "lead", rand) }
@@ -988,7 +989,7 @@ end
 --  The floating button
 --=========================================================================--
 local button
-Walkup.START_LABEL, Walkup.CONTINUE_LABEL = "Start a Walkup", "Go on..."
+Walkup.START_LABEL, Walkup.CONTINUE_LABEL = L["Start a Walkup"], L["Go on..."]
 
 local function savePosition()
     local point, _, relPoint, x, y = button:GetPoint()
@@ -999,29 +1000,29 @@ end
 
 local function showTooltip(owner)
     GameTooltip:SetOwner(owner, "ANCHOR_TOP")
-    GameTooltip:SetText("Walkup Helper", 1, 1, 1)
-    GameTooltip:AddLine("Your character thinks out loud in /say, shaped by their race, "
+    GameTooltip:SetText(L["Walkup Helper"], 1, 1, 1)
+    GameTooltip:AddLine(L["Your character thinks out loud in /say, shaped by their race, "
         .. "their class or both, through your tongue and accent like anything "
-        .. "you type.", 0.8, 0.8, 0.8, true)
+        .. "you type."], 0.8, 0.8, 0.8, true)
     local race, class, pair = Walkup.Pools()
     if not (pair or race or class) then
-        GameTooltip:AddLine("No lines for your race or class yet.", 0.8, 0.5, 0.5, true)
+        GameTooltip:AddLine(L["No lines for your race or class yet."], 0.8, 0.5, 0.5, true)
     elseif not pair and not (race and class) then
-        GameTooltip:AddLine("Only your " .. (race and "race" or "class")
-            .. " has lines so far.", 0.8, 0.8, 0.5, true)
+        GameTooltip:AddLine(race and L["Only your race has lines so far."]
+            or L["Only your class has lines so far."], 0.8, 0.8, 0.5, true)
     end
     GameTooltip:AddLine(" ")
     local nextBeat = Walkup.NextBeat()
     if nextBeat then
-        GameTooltip:AddLine("Next: |cffffffff" .. nextBeat .. "|r", 1, 0.82, 0, true)
-        GameTooltip:AddLine("|cffffffffClick|r  Go on", 1, 1, 1)
-        GameTooltip:AddLine("|cffffffffRight-click|r  Leave the thought unfinished", 1, 1, 1)
+        GameTooltip:AddLine(string.format(L["Next: |cffffffff%s|r"], nextBeat), 1, 0.82, 0, true)
+        GameTooltip:AddLine(L["|cffffffffClick|r  Go on"], 1, 1, 1)
+        GameTooltip:AddLine(L["|cffffffffRight-click|r  Leave the thought unfinished"], 1, 1, 1)
     else
-        GameTooltip:AddLine("|cffffffffClick|r  Start a walkup, then click again to go on", 1, 1, 1)
+        GameTooltip:AddLine(L["|cffffffffClick|r  Start a walkup, then click again to go on"], 1, 1, 1)
     end
     local key = GetBindingKey and GetBindingKey("GLYPHIC_WALKUP")
-    if key then GameTooltip:AddLine("|cffffffffKeybind|r  " .. key, 1, 1, 1) end
-    GameTooltip:AddLine("|cffffffffDrag|r  Move (unlock the bar in options)", 0.7, 0.7, 0.7)
+    if key then GameTooltip:AddLine(L["|cffffffffKeybind|r  "] .. key, 1, 1, 1) end
+    GameTooltip:AddLine(L["|cffffffffDrag|r  Move (unlock the bar in options)"], 0.7, 0.7, 0.7)
     GameTooltip:Show()
 end
 
@@ -1087,10 +1088,10 @@ function Walkup.Command(rest)
     local arg = string.lower(rest or ""):gsub("^%s+", ""):gsub("%s+$", "")
     if arg == "show" or arg == "on" then
         Walkup.SetShown(true)
-        ns.Print("walkup button shown.")
+        ns.Print(L["walkup button shown."])
     elseif arg == "hide" or arg == "off" then
         Walkup.SetShown(false)
-        ns.Print("walkup button hidden.")
+        ns.Print(L["walkup button hidden."])
     elseif arg == "toggle" then
         Walkup.SetShown(not Walkup.IsShown())
     elseif arg == "reset" or arg == "stop" then

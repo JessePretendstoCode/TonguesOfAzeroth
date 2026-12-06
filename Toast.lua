@@ -23,6 +23,7 @@
 
 local _, ns = ...
 local Compat = ns.Compat
+local L = ns.L
 
 local Toast = {}
 ns.Toast = Toast
@@ -72,7 +73,7 @@ local function preset(id, label, def)
     ORDER[#ORDER + 1] = id
 end
 
-preset("slate", "Slate -- dark panel, gold edge", {
+preset("slate", L["Slate -- dark panel, gold edge"], {
     width = 290, height = 62,
     background = { 0.04, 0.04, 0.07, 0.88 },
     border     = { 0.55, 0.45, 0.20, 0.95 },
@@ -84,7 +85,7 @@ preset("slate", "Slate -- dark panel, gold edge", {
     fadeIn = 0.25, hold = 7.5, fadeOut = 1.0, pop = 0.06, shine = 0.55,
 })
 
-preset("parchment", "Parchment -- a note from the quest giver", {
+preset("parchment", L["Parchment -- a note from the quest giver"], {
     width = 300, height = 66,
     background = { 0.83, 0.74, 0.55, 0.94 },
     border     = { 0.26, 0.18, 0.09, 1 },
@@ -102,7 +103,7 @@ preset("parchment", "Parchment -- a note from the quest giver", {
     fadeIn = 0.35, hold = 8.5, fadeOut = 1.2, pop = 0.05, shine = 0,
 })
 
-preset("banner", "Banner -- wide, no box, like zone text", {
+preset("banner", L["Banner -- wide, no box, like zone text"], {
     width = 460, height = 70,
     background = { 0, 0, 0, 0 },
     border     = { 0, 0, 0, 0 },
@@ -114,7 +115,7 @@ preset("banner", "Banner -- wide, no box, like zone text", {
     fadeIn = 0.4, hold = 7.0, fadeOut = 1.5, pop = 0.08, shine = 0.75,
 })
 
-preset("minimal", "Minimal -- one quiet line, no furniture", {
+preset("minimal", L["Minimal -- one quiet line, no furniture"], {
     width = 320, height = 40,
     background = { 0, 0, 0, 0 },
     border     = { 0, 0, 0, 0 },
@@ -129,7 +130,7 @@ preset("minimal", "Minimal -- one quiet line, no furniture", {
     fadeIn = 0.2, hold = 6.0, fadeOut = 0.8, pop = 0, shine = 0,
 })
 
-preset("achievement", "Achievement -- heavy gold frame", {
+preset("achievement", L["Achievement -- heavy gold frame"], {
     width = 330, height = 80,
     background = { 0.02, 0.02, 0.02, 0.95 },
     border     = { 0.85, 0.68, 0.22, 1 },
@@ -141,7 +142,7 @@ preset("achievement", "Achievement -- heavy gold frame", {
     fadeIn = 0.3, hold = 9.0, fadeOut = 1.2, pop = 0.10, shine = 0.85,
 })
 
-preset("ember", "Ember -- near-black, warm edge", {
+preset("ember", L["Ember -- near-black, warm edge"], {
     width = 300, height = 64,
     background = { 0.07, 0.03, 0.02, 0.92 },
     border     = { 0.72, 0.28, 0.08, 1 },
@@ -212,7 +213,7 @@ local YIELD_MAX = 20
 -- its tongue's colour where an item wears its quality's, and the tongue
 -- underneath where the player's name goes. A gold line above and below sets
 -- it off the way the loot feed is set off, which is what it is imitating.
-preset("loot", "Loot -- icon and two lines, like an item drop", {
+preset("loot", L["Loot -- icon and two lines, like an item drop"], {
     width = 300, height = 70,
     background = { 0, 0, 0, 0.55 },
     border     = { 0, 0, 0, 0 },
@@ -733,7 +734,7 @@ function Toast.Word(got)
     end
 
     local count = (got.learned and got.total)
-        and string.format("%d of %d words", got.learned, got.total)
+        and string.format(L["%d of %d words"], got.learned, got.total)
         or ((got.percent or 0) .. "%")
 
     -- The headline fact: the tongue's token and what it is the tongue's token
@@ -780,7 +781,7 @@ function Toast.Word(got)
         -- Only claim a word when one was finished. Two hand-ins out of
         -- three announcing "Word Learned!" and naming nothing is the addon
         -- telling you something that did not happen.
-        header = got.partial and "Getting There" or "Word Learned!",
+        header = got.partial and L["Getting There"] or L["Word Learned!"],
         title = title,
         titleColor = color,
         body = body,

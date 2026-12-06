@@ -41,6 +41,7 @@
 ---------------------------------------------------------------------------]]
 
 local _, ns = ...
+local L = ns.L
 
 local Challenge = {}
 ns.Challenge = Challenge
@@ -68,12 +69,12 @@ end
 -- Listed by class token rather than by the level they start at, because
 -- that level has been changed twice already and will be again.
 local HERO_CLASSES = {
-    DEATHKNIGHT = "death knights",
-    DEMONHUNTER = "demon hunters",
+    DEATHKNIGHT = L["death knights start part-way in"],
+    DEMONHUNTER = L["demon hunters start part-way in"],
     -- The same case, and refused for the same reason. An evoker starts at
     -- fifty-eight and so would fail the level test anyway; naming it here
     -- is so the panel gives the real reason rather than a number.
-    EVOKER      = "evokers",
+    EVOKER      = L["evokers start part-way in"],
 }
 
 local function playerLevel()
@@ -299,18 +300,18 @@ end
 local CHALLENGES = {
     stranger = {
         id    = "stranger",
-        name  = "Stranger",
-        blurb = "You arrive understanding nobody. Every quest and every NPC "
+        name  = L["Stranger"],
+        blurb = L["You arrive understanding nobody. Every quest and every NPC "
              .. "is in a tongue you do not speak, and the only way out is to "
-             .. "work for the people who speak it.",
+             .. "work for the people who speak it."],
         order = { "easy", "medium", "hard", "mythic" },
         difficulties = {
             easy = {
                 id    = "easy",
-                label = "Easy",
-                blurb = "Quest text, gossip and NPC speech are hidden. Your "
+                label = L["Easy"],
+                blurb = L["Quest text, gossip and NPC speech are hidden. Your "
                      .. "objectives stay readable, so you always know what to "
-                     .. "do -- just never why.",
+                     .. "do -- just never why."],
                 settings = tier({
                     -- The furniture is left alone. Quest text and gossip are
                     -- hidden like everywhere else, but the objectives and the
@@ -325,12 +326,12 @@ local CHALLENGES = {
             },
             medium = {
                 id    = "medium",
-                label = "Medium",
-                blurb = "All players and NPCs speak a language you don't "
+                label = L["Medium"],
+                blurb = L["All players and NPCs speak a language you don't "
                      .. "understand. Complete quests to learn a word's "
                      .. "meaning and become more fluent. Journal and Quest "
                      .. "objectives tracker are also in a written language "
-                     .. "you do not understand.",
+                     .. "you do not understand."],
                 settings = tier({
                     immersionTracker        = true,
                     immersionGossipOptions  = false,
@@ -343,14 +344,14 @@ local CHALLENGES = {
             },
             hard = {
                 id    = "hard",
-                label = "Hard",
-                blurb = "All players and NPCs speak a language you don't "
+                label = L["Hard"],
+                blurb = L["All players and NPCs speak a language you don't "
                      .. "understand. Complete a handful of quests to learn a "
                      .. "word's meaning and become more fluent. Journal and "
                      .. "Quest objectives tracker are also in a written "
                      .. "language you do not understand. All quest tracking "
                      .. "is hidden. All NPC and player names are hidden. Who "
-                     .. "are these people?",
+                     .. "are these people?"],
                 settings = tier({
                     immersionTracker        = true,
                     -- The replies you click to answer an NPC, so the menus
@@ -372,11 +373,11 @@ local CHALLENGES = {
             },
             mythic = {
                 id    = "mythic",
-                label = "Mythic",
-                blurb = "Everything Hard hides, and you speak only your native "
+                label = L["Mythic"],
+                blurb = L["Everything Hard hides, and you speak only your native "
                      .. "tongue -- Legendspeech -- plus whatever you learn "
                      .. "along the way. Reach max level and Legendspeech and "
-                     .. "its accent are yours to keep.",
+                     .. "its accent are yours to keep."],
                 settings = tier(merge({
                     immersionTracker        = true,
                     immersionGossipOptions  = true,
@@ -710,9 +711,9 @@ function Challenge.Requirements(id)
         {
             key  = "level",
             -- "Level 1 or below" is not a sentence anybody says.
-            text = (cap > 1) and ("Level " .. cap .. " or below") or "Level 1",
+            text = (cap > 1) and string.format(L["Level %d or below"], cap) or L["Level 1"],
             met  = (level ~= nil) and (level <= cap),
-            detail = level and ("you are level " .. level) or nil,
+            detail = level and string.format(L["you are level %d"], level) or nil,
         },
         -- Separate from the level, because the two refuse different people.
         -- The level turns away a character who is too far along to start; the
@@ -724,33 +725,33 @@ function Challenge.Requirements(id)
         -- this lets them in.
         {
             key  = "fresh",
-            text = "No experience earned yet",
+            text = L["No experience earned yet"],
             met  = (xp ~= nil) and (xp == 0),
-            detail = (xp and xp > 0) and (xp .. " earned already") or nil,
+            detail = (xp and xp > 0) and string.format(L["%d earned already"], xp) or nil,
         },
         -- Neither of the two above catches a hero class on Retail: a death
         -- knight is level eight with an empty bar, which is every other
         -- definition of fresh.
         {
             key  = "class",
-            text = "Not a hero class",
+            text = L["Not a hero class"],
             met  = (class ~= nil) and (hero == nil),
-            detail = hero and (hero .. " start part-way in") or nil,
+            detail = hero,
         },
         {
             key  = "none",
-            text = "No challenge already running on this character",
+            text = L["No challenge already running on this character"],
             met  = not Challenge.Active(),
         },
         {
             key  = "wipe",
             note = true,
-            text = "Starting wipes every language you have learned",
+            text = L["Starting wipes every language you have learned"],
         },
         {
             key  = "character",
             note = true,
-            text = "The run belongs to this character alone",
+            text = L["The run belongs to this character alone"],
         },
     }
 end
@@ -762,7 +763,7 @@ end
 local debugBypass = false
 
 function Challenge.CanStart(id)
-    if not Challenge.Definition(id) then return false, "no such challenge" end
+    if not Challenge.Definition(id) then return false, L["no such challenge"] end
     if debugBypass then return true end
     local reqs = Challenge.Requirements(id)
     for i = 1, #reqs do
@@ -775,9 +776,9 @@ end
 
 function Challenge.Start(id, difficultyId)
     local def = Challenge.Definition(id)
-    if not def then return false, "no such challenge" end
+    if not def then return false, L["no such challenge"] end
     if not Challenge.Difficulty(id, difficultyId) then
-        return false, "no such difficulty"
+        return false, L["no such difficulty"]
     end
     local ok, why = Challenge.CanStart(id)
     if not ok then return false, why end
@@ -872,7 +873,7 @@ end
 -- The fluency earned is kept. You did learn it, whatever became of the run.
 function Challenge.Abandon()
     local run = Challenge.Current()
-    if not run then return false, "no challenge is running" end
+    if not run then return false, L["no challenge is running"] end
 
     Challenge.Touch()
     GlyphicDB.challengeLast = Challenge.Record()
@@ -945,13 +946,13 @@ end
 -- what happens regardless.
 function Challenge.Complete(level)
     local run = Challenge.Current()
-    if not run then return false, "no challenge is running" end
+    if not run then return false, L["no challenge is running"] end
     -- A voided run does not pay out. Reaching the level cap with a lock broken
     -- is not finishing the thing that was broken, and if this granted the
     -- reward anyway then switching immersion off at level 12 and levelling
     -- normally would be the fastest route to it.
-    if run.broken then return false, "this run is voided" end
-    if not Challenge.AtMaxLevel(level) then return false, "not at max level" end
+    if run.broken then return false, L["this run is voided"] end
+    if not Challenge.AtMaxLevel(level) then return false, L["not at max level"] end
 
     Challenge.Touch()
     -- Touch reads the client, which may not have caught up with the ding yet.
@@ -998,15 +999,16 @@ end
 -- the line a player waited sixty levels for should not depend on which.
 local function announceCompletion(record)
     if not ns.Print then return end
-    ns.Print("|cffffd200" .. tostring(record.name) .. "|r complete on |cffffff00"
-        .. tostring(record.difficulty) .. "|r at level "
-        .. tostring(record.level or "?") .. ", after " .. tostring(record.quests)
-        .. " quest" .. (record.quests == 1 and "" or "s") .. ".")
+    ns.Print(string.format(record.quests == 1
+        and L["|cffffd200%s|r complete on |cffffff00%s|r at level %s, after %s quest."]
+        or L["|cffffd200%s|r complete on |cffffff00%s|r at level %s, after %s quests."],
+        tostring(record.name), tostring(record.difficulty),
+        tostring(record.level or "?"), tostring(record.quests)))
     if record.rewardText then
         ns.Print(record.rewardText)
     end
-    ns.Print("Your settings are yours again. Nothing has been changed back -- "
-        .. "the run is simply over.")
+    ns.Print(L["Your settings are yours again. Nothing has been changed back -- "
+        .. "the run is simply over."])
 end
 
 -- Checked on dinging and on entering the world. The second is not redundant:
@@ -1028,14 +1030,13 @@ function Challenge.CheckCompletion(level)
                 .. Language.GetLanguageName(run.rewards.language) .. "|r"
         end
         if run.rewards.accent and Accent and Accent.GetAccentName then
-            parts[#parts + 1] = "the |cff00ff00"
-                .. Accent.GetAccentName(run.rewards.accent) .. "|r accent"
+            parts[#parts + 1] = string.format(L["the |cff00ff00%s|r accent"],
+                Accent.GetAccentName(run.rewards.accent))
         end
         if #parts > 0 then
-            record.rewardText = "Unlocked on every character: "
-                .. table.concat(parts, " and ")
-                .. ". Both are yours to switch off now, which is the other half "
-                .. "of earning them."
+            record.rewardText = string.format(L["Unlocked on every character: %s. "
+                .. "Both are yours to switch off now, which is the other half of earning them."],
+                table.concat(parts, L[" and "]))
         end
     end
     announceCompletion(record)
@@ -1096,24 +1097,24 @@ function Challenge.LockReason()
     local run = Challenge.Current()
     if not run then return nil end
     local def = Challenge.Definition(run.id)
-    return "Locked by the " .. ((def and def.name) or run.id) .. " challenge."
+    return string.format(L["Locked by the %s challenge."], (def and def.name) or run.id)
 end
 
 --=========================================================================--
 --  The tripwire
 --=========================================================================--
 local BROKEN_WHY = {
-    fullImmersion          = "full immersion was switched off",
-    immersionNPCs          = "NPC speech was switched off",
-    immersionQuests        = "quest text was switched off",
-    immersionTracker       = "the objective tracker was changed",
-    immersionGossipOptions = "the gossip list was changed",
-    immersionChannels      = "the chat channels were made readable again",
-    questLearning          = "learning from quests was switched off",
-    passiveLearning        = "passive learning was changed",
-    inCharacter            = "speaking in character was switched off",
-    motherTongue           = "the native dialect was changed",
-    ["accent.id"]          = "the accent was changed",
+    fullImmersion          = L["full immersion was switched off"],
+    immersionNPCs          = L["NPC speech was switched off"],
+    immersionQuests        = L["quest text was switched off"],
+    immersionTracker       = L["the objective tracker was changed"],
+    immersionGossipOptions = L["the gossip list was changed"],
+    immersionChannels      = L["the chat channels were made readable again"],
+    questLearning          = L["learning from quests was switched off"],
+    passiveLearning        = L["passive learning was changed"],
+    inCharacter            = L["speaking in character was switched off"],
+    motherTongue           = L["the native dialect was changed"],
+    ["accent.id"]          = L["the accent was changed"],
 }
 
 -- Eleven channels would be eleven near-identical lines in the table above, and
@@ -1124,8 +1125,8 @@ local BROKEN_WHY = {
 local function brokenWhy(key)
     if BROKEN_WHY[key] then return BROKEN_WHY[key] end
     local channel = key and key:match("^channels%.(.+)$")
-    if channel then return "the " .. channel .. " channel was changed" end
-    return tostring(key) .. " was changed"
+    if channel then return string.format(L["the %s channel was changed"], channel) end
+    return string.format(L["%s was changed"], tostring(key))
 end
 
 -- Keeps the record's level honest without needing an event for it.
@@ -1182,8 +1183,8 @@ local function auditAbsence(run)
     if gained <= ABSENT_ALLOWANCE then return false end
     run.broken      = true
     run.brokenKey   = "absent"
-    run.brokenWhy   = "the addon was not loaded for " .. gained .. " level"
-        .. (gained == 1 and "" or "s")
+    run.brokenWhy   = string.format(gained == 1 and L["the addon was not loaded for %d level"]
+        or L["the addon was not loaded for %d levels"], gained)
     -- The level it was last seen at, not the one it was caught at. That is
     -- where the run actually stopped being a run.
     run.brokenLevel = seen
@@ -1226,8 +1227,11 @@ end
 function Challenge.BrokenText()
     local run = Challenge.Current()
     if not run or not run.broken then return nil end
-    local at = run.brokenLevel and (" at level " .. run.brokenLevel) or ""
-    return "Voided" .. at .. ": " .. (run.brokenWhy or "a locked setting changed")
+    local why = run.brokenWhy or L["a locked setting changed"]
+    if run.brokenLevel then
+        return string.format(L["Voided at level %s: %s"], tostring(run.brokenLevel), why)
+    end
+    return string.format(L["Voided: %s"], why)
 end
 
 --=========================================================================--
@@ -1516,9 +1520,9 @@ function Challenge.DebugSetProgress(frac)
     frac = tonumber(frac) or 0
     if frac < 0 then frac = 0 elseif frac > 1 then frac = 1 end
     local natives = ns.NativeLanguageIds and ns.NativeLanguageIds() or {}
-    if #natives == 0 then return nil, "the client has not said which tongues this character speaks" end
+    if #natives == 0 then return nil, L["the client has not said which tongues this character speaks"] end
     if not (ns.Trainer and ns.Trainer.SetFluency) then
-        return nil, "the trainer is not loaded"
+        return nil, L["the trainer is not loaded"]
     end
     for i = 1, #natives do
         pcall(ns.Trainer.SetFluency, natives[i].id, frac)
@@ -1537,7 +1541,7 @@ end
 -- Finish the run here, at whatever level this character happens to be.
 function Challenge.DebugFinish()
     local run = Challenge.Current()
-    if not run then return false, "no challenge is running" end
+    if not run then return false, L["no challenge is running"] end
     run.debug = true
     debugBypass = true
     local ok = Challenge.CheckCompletion()
@@ -1582,6 +1586,7 @@ end
 -- Every number the tier turns on, in one place, with the sentence they
 -- produce. The last line is the point of the whole report: the numbers are
 -- only interesting as a prediction of what somebody else reads.
+--@l10n-off@ debug output stays English.
 function Challenge.DebugReport()
     local lines = {}
     local function add(s) lines[#lines + 1] = s end
@@ -1634,3 +1639,4 @@ function Challenge.DebugReport()
     end
     return lines
 end
+--@l10n-on@

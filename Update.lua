@@ -1,4 +1,5 @@
 local ADDON, ns = ...
+local L = ns.L
 local Compat = ns.Compat
 
 --[[---------------------------------------------------------------------------
@@ -175,7 +176,7 @@ local function build()
 
     local title = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightLarge")
     title:SetPoint("TOP", 0, -PAD)
-    title:SetText("New update available")
+    title:SetText(L["New update available"])
     f.title = title
 
     local body = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
@@ -193,7 +194,7 @@ local function build()
     f.close = close
 
     local okay = CreateFrame("Button", nil, f)
-    Compat.PanelButton(okay, OKAY or "Okay", 120, BUTTON)
+    Compat.PanelButton(okay, OKAY or L["Okay"], 120, BUTTON)
     okay:SetPoint("BOTTOM", 0, PAD - 4)
     okay:SetScript("OnClick", function() f:Hide() end)
     f.okay = okay
@@ -212,10 +213,10 @@ end
 
 function Update.NoticeText(versionText)
     local own = Update.OwnVersion() or "?"
-    return "|cff33ff33A new version of Glyphic (" .. versionText .. ") is available.|r\n\n"
-        .. "You have " .. own .. ". Update through CurseForge or your addon manager "
+    return string.format(L["|cff33ff33A new version of Glyphic (%s) is available.|r\n\n"
+        .. "You have %s. Update through CurseForge or your addon manager "
         .. "to get the latest |cff33ff33fixes and features|r.\n\n"
-        .. "Older versions may not read everything |cffff5050newer versions send|r."
+        .. "Older versions may not read everything |cffff5050newer versions send|r."], versionText, own)
 end
 
 function Update.ShowNotice(versionText)
@@ -226,8 +227,8 @@ function Update.ShowNotice(versionText)
     f:Show()
     if f.Raise then f:Raise() end
     if DEFAULT_CHAT_FRAME then
-        DEFAULT_CHAT_FRAME:AddMessage("|cff8000ff[Glyphic]|r Version " .. versionText
-            .. " is available. You have " .. (Update.OwnVersion() or "?") .. ".")
+        DEFAULT_CHAT_FRAME:AddMessage("|cff8000ff[Glyphic]|r " .. string.format(L["Version %s is available. You have %s."],
+            versionText, Update.OwnVersion() or "?"))
     end
     return f
 end

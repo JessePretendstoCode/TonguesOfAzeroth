@@ -36,6 +36,7 @@
 ---------------------------------------------------------------------------]]
 
 local ADDON, ns = ...
+local L = ns.L
 local Compat = ns.Compat
 
 local Casts = {}
@@ -217,12 +218,12 @@ function Casts.IsUserPhrase(key, text)
 end
 
 function Casts.AddPhrase(key, text)
-    if not key or type(text) ~= "string" then return false, "no phrase" end
+    if not key or type(text) ~= "string" then return false, L["no phrase"] end
     text = text:gsub("^%s+", ""):gsub("%s+$", "")
-    if text == "" then return false, "no phrase" end
-    if Casts.IsUserPhrase(key, text) then return false, "already there" end
+    if text == "" then return false, L["no phrase"] end
+    if Casts.IsUserPhrase(key, text) then return false, L["already there"] end
     local list = userList(key, true)
-    if not list then return false, "not loaded" end
+    if not list then return false, L["not loaded"] end
     list[#list + 1] = text
     return true
 end
@@ -371,10 +372,10 @@ end
 -- so the list doesn't reshuffle under you mid-edit, and its weight moves with it.
 -- Returns ok, err.
 function Casts.SetPhraseText(key, origText, newText)
-    if not key or type(origText) ~= "string" then return false, "no phrase" end
-    if type(newText) ~= "string" then return false, "no phrase" end
+    if not key or type(origText) ~= "string" then return false, L["no phrase"] end
+    if type(newText) ~= "string" then return false, L["no phrase"] end
     newText = newText:gsub("^%s+", ""):gsub("%s+$", "")
-    if newText == "" then return false, "no phrase" end
+    if newText == "" then return false, L["no phrase"] end
 
     local isUser = Casts.IsUserPhrase(key, origText)
 
@@ -387,7 +388,7 @@ function Casts.SetPhraseText(key, origText, newText)
     end
 
     if isUser then
-        if Casts.IsUserPhrase(key, newText) then return false, "already there" end
+        if Casts.IsUserPhrase(key, newText) then return false, L["already there"] end
         local list = userList(key)
         for i, t in ipairs(list) do
             if t == origText then
@@ -400,12 +401,12 @@ function Casts.SetPhraseText(key, origText, newText)
                 return true
             end
         end
-        return false, "not found"
+        return false, L["not found"]
     end
 
-    if Casts.IsUserPhrase(key, newText) then return false, "already there" end
+    if Casts.IsUserPhrase(key, newText) then return false, L["already there"] end
     local m = editMap(key, true)
-    if not m then return false, "not loaded" end
+    if not m then return false, L["not loaded"] end
     m[origText] = newText
     return true
 end
@@ -447,7 +448,7 @@ end
 -- stored. A value that refers to something absent would sit in the saved file
 -- looking chosen and quietly do nothing, which is worse than a refusal.
 local function writeSetting(field, key, origText, value, valid, complaint)
-    if not key or type(origText) ~= "string" then return false, "no phrase" end
+    if not key or type(origText) ~= "string" then return false, L["no phrase"] end
     if value == nil or value == "" then
         local m = phraseMap(field, key)
         if m then
@@ -458,7 +459,7 @@ local function writeSetting(field, key, origText, value, valid, complaint)
     end
     if not valid(value) then return false, complaint end
     local m = phraseMap(field, key, true)
-    if not m then return false, "not loaded" end
+    if not m then return false, L["not loaded"] end
     m[origText] = value
     return true
 end
@@ -652,11 +653,11 @@ end
 local TOKENS = { s = "spell", p = "pet", f = "family", t = "target" }
 
 Casts.TOKEN_HELP = {
-    { token = "%s", desc = "the spell's name" },
-    { token = "%p", desc = "your pet's name" },
-    { token = "%f", desc = "your pet's family (Felhunter, Wolf, ...)" },
-    { token = "%t", desc = "your target's name" },
-    { token = "\"...\"", desc = "spoken aloud -- translated into your language" },
+    { token = "%s", desc = L["the spell's name"] },
+    { token = "%p", desc = L["your pet's name"] },
+    { token = "%f", desc = L["your pet's family (Felhunter, Wolf, ...)"] },
+    { token = "%t", desc = L["your target's name"] },
+    { token = "\"...\"", desc = L["spoken aloud -- translated into your language"] },
 }
 
 -- Fill in the %-tokens. Returns nil when the phrase needs something this cast
@@ -885,19 +886,19 @@ end
 -- sent from inside the emote you typed and so still has the key press behind it.
 function Casts.BlockedReason(fromKeypress)
     if Compat.IsForever() and not fromKeypress then
-        return "on WoW: Forever spell phrases are voice lines only, since no addon can"
-            .. " post an emote from a cast there (emote phrases still go out)"
+        return L["on WoW: Forever spell phrases are voice lines only, since no addon can"
+            .. " post an emote from a cast there (emote phrases still go out)"]
     end
     if Compat.InChatLockdown() then
-        return "Blizzard blocks addon chat during raid encounters, Mythic+ and rated PvP"
+        return L["Blizzard blocks addon chat during raid encounters, Mythic+ and rated PvP"]
     end
     if ns.IsInstanceSuppressed() then
-        return "Glyphic is standing down in this instance (\"Disable inside instances\")"
+        return L["Glyphic is standing down in this instance (\"Disable inside instances\")"]
     end
     if needsKeypress and wantsKeypress(fromKeypress) then
-        return "this client only lets an addon post an emote from a key press outside"
+        return L["this client only lets an addon post an emote from a key press outside"
             .. " instances, so spell lines play their voice line without the text"
-            .. " (emote lines still go out)"
+            .. " (emote lines still go out)"]
     end
     return nil
 end
@@ -1249,7 +1250,7 @@ end
 -- shows, one for the binding body in Bindings.xml to call. New globals of our
 -- own, not replacements for Blizzard's, so none of this can taint anything.
 _G.BINDING_HEADER_TONGUESOFAZEROTH = "Glyphic"
-_G.BINDING_NAME_TONGUESOFAZEROTH_CASTPHRASES = "Audible phrases for the spell under the cursor"
+_G.BINDING_NAME_TONGUESOFAZEROTH_CASTPHRASES = L["Audible phrases for the spell under the cursor"]
 
 function _G.TonguesOfAzeroth_OpenCastPhrases()
     Casts.OpenUnderMouse()

@@ -34,27 +34,28 @@ local ADDON, ns = ...
 local Language = ns.Language
 local Compat = ns.Compat
 local Accent = ns.Accent
+local L = ns.L
 
-local SAMPLE = "The old gods whisper madness into your mind."
+local SAMPLE = L["The old gods whisper madness into your mind."]
 
 local CHANNEL_LABELS = {
-    SAY           = "Say",
-    YELL          = "Yell",
-    EMOTE         = "Emote (/e and *actions*)",
-    WHISPER       = "Whisper",
-    PARTY         = "Party",
-    RAID          = "Raid",
-    RAID_WARNING  = "Raid Warning",
-    INSTANCE_CHAT = "Instance",
-    GUILD         = "Guild",
-    OFFICER       = "Officer",
-    CHANNEL       = "General & Trade Channels",
+    SAY           = L["Say"],
+    YELL          = L["Yell"],
+    EMOTE         = L["Emote (/e and *actions*)"],
+    WHISPER       = L["Whisper"],
+    PARTY         = L["Party"],
+    RAID          = L["Raid"],
+    RAID_WARNING  = L["Raid Warning"],
+    INSTANCE_CHAT = L["Instance"],
+    GUILD         = L["Guild"],
+    OFFICER       = L["Officer"],
+    CHANNEL       = L["General & Trade Channels"],
 }
 
 local DECODE_STYLES = {
-    { id = "inline",  name = "In-line (rewrite the chat line, like WoW)" },
-    { id = "emote",   name = "Emote (separate yellow * line)" },
-    { id = "whisper", name = "Whisper (separate purple line)" },
+    { id = "inline",  name = L["In-line (rewrite the chat line, like WoW)"] },
+    { id = "emote",   name = L["Emote (separate yellow * line)"] },
+    { id = "whisper", name = L["Whisper (separate purple line)"] },
 }
 
 local mainPanel, learnedPanel, accentPanel, customPanel
@@ -207,10 +208,10 @@ end
 -- fluencyPct rather than next to the floating bar that first needed it: the
 -- landing panel's voice summary reads it too, and it is defined before either.
 local function fluencyAdjective(pct)
-    if pct >= 100 then return "Perfect", 1, 0.85, 0.2 end
-    if pct >= 75 then return "Fluent", 0.4, 0.85, 0.4 end
-    if pct >= 25 then return "Partial", 0.95, 0.8, 0.3 end
-    return "Sparse", 0.95, 0.5, 0.4
+    if pct >= 100 then return L["Perfect"], 1, 0.85, 0.2 end
+    if pct >= 75 then return L["Fluent"], 0.4, 0.85, 0.4 end
+    if pct >= 25 then return L["Partial"], 0.95, 0.8, 0.3 end
+    return L["Sparse"], 0.95, 0.5, 0.4
 end
 
 local function refreshPreview()
@@ -274,20 +275,20 @@ local function RefreshVoice()
 
         local voice
         if native then
-            voice = Language.GetLanguageName(native) .. "  |cff909090(native dialect)|r"
+            voice = Language.GetLanguageName(native) .. "  |cff909090" .. L["(native dialect)"] .. "|r"
             if accentOn then
-                voice = voice .. string.format(", %s accent", accentName)
+                voice = voice .. string.format(L[", %s accent"], accentName)
             end
         elseif plain and accentOn then
-            voice = string.format("Plain speech, %s accent", accentName)
+            voice = string.format(L["Plain speech, %s accent"], accentName)
         elseif plain then
-            voice = "Plain speech"
+            voice = L["Plain speech"]
         else
             local adj = select(1, fluencyAdjective(fluencyPct(d.language)))
-            voice = string.format("%s  |cff909090(%s, %d%%)|r",
+            voice = string.format(L["%s  |cff909090(%s, %d%%)|r"],
                 Language.GetLanguageName(d.language), adj, fluencyPct(d.language))
             if accentOn then
-                voice = voice .. string.format(", %s accent", accentName)
+                voice = voice .. string.format(L[", %s accent"], accentName)
             end
         end
         if not d.inCharacter then
@@ -302,7 +303,7 @@ local function RefreshVoice()
         -- there is nothing to say, so the line collapses and the preview below
         -- moves up into the space.
         voiceHint:SetText(d.inCharacter and ""
-            or "|cffff8080Out of character -- none of this is applied to your chat right now.|r")
+            or L["|cffff8080Out of character -- none of this is applied to your chat right now.|r"])
     end
     for i = 1, #V.voices do
         local v = V.voices[i]
@@ -323,8 +324,8 @@ end
 function V.voiceSentence()
     local d = db()
     if not d.inCharacter then
-        return "|cffff8080Out of character.|r Your chat goes out exactly as you type it: "
-            .. "no language and no accent."
+        return L["|cffff8080Out of character.|r Your chat goes out exactly as you type it: "
+            .. "no language and no accent."]
     end
     local function w(s) return "|cffffffff" .. s .. "|r" end
     local accentOn = Accent and d.accent and d.accent.id ~= Accent.NONE
@@ -337,55 +338,55 @@ function V.voiceSentence()
     -- covers every word handed to it.
     local nativePct = native and ns.GetMotherStrength and ns.GetMotherStrength() or 100
     if native and nativePct < 100 then
-        nativeName = string.format("%s (%d%% of it, while your challenge lasts)",
+        nativeName = string.format(L["%s (%d%% of it, while your challenge lasts)"],
             nativeName, math.floor(nativePct + 0.5))
     end
 
     local first, englishLeft
     if Language.IsNoTongue(d.language) then
         if native then
-            first = "Every word comes out in " .. w(nativeName)
-                .. ", your native dialect, because you aren't speaking another language over it."
+            first = string.format(L["Every word comes out in %s, your native dialect, "
+                .. "because you aren't speaking another language over it."], w(nativeName))
             englishLeft = false
         else
-            first = "You speak plain English."
+            first = L["You speak plain English."]
             englishLeft = true
         end
     elseif (ns.SpeaksPlain or Language.IsPlain)(d.language) then
         local pct = fluencyPct(d.language)
         local name = w(Language.GetLanguageName(d.language))
         if native and pct < 100 then
-            first = string.format("You speak %s, which is plain English, at %d%% fluency. "
-                .. "The words you haven't learned yet come out in %s, your native dialect.",
+            first = string.format(L["You speak %s, which is plain English, at %d%% fluency. "
+                .. "The words you haven't learned yet come out in %s, your native dialect."],
                 name, pct, w(nativeName))
         else
-            first = "You speak " .. name .. ", which everyone who can hear you reads as plain English."
+            first = string.format(L["You speak %s, which everyone who can hear you reads as plain English."], name)
         end
         englishLeft = true
     else
         local pct = fluencyPct(d.language)
         local name = w(Language.GetLanguageName(d.language))
         if pct >= 100 then
-            first = "You speak " .. name .. " fluently, so every word comes out in it."
+            first = string.format(L["You speak %s fluently, so every word comes out in it."], name)
             englishLeft = false
         elseif native then
-            first = string.format("You speak %s at %d%% fluency. The words you haven't "
-                .. "learned yet come out in %s, your native dialect, instead of English.",
+            first = string.format(L["You speak %s at %d%% fluency. The words you haven't "
+                .. "learned yet come out in %s, your native dialect, instead of English."],
                 name, pct, w(nativeName))
             englishLeft = false
         else
-            first = string.format("You speak %s at %d%% fluency. The words you haven't "
-                .. "learned yet stay in English.", name, pct)
+            first = string.format(L["You speak %s at %d%% fluency. The words you haven't "
+                .. "learned yet stay in English."], name, pct)
             englishLeft = true
         end
     end
 
     local second
     if accentOn and englishLeft then
-        second = "Your " .. w(accentName) .. " accent shapes the English."
+        second = string.format(L["Your %s accent shapes the English."], w(accentName))
     elseif accentOn then
-        second = "Your " .. w(accentName) .. " accent only changes English words, and "
-            .. "there are none left for it."
+        second = string.format(L["Your %s accent only changes English words, and "
+            .. "there are none left for it."], w(accentName))
     end
     return second and (first .. " " .. second) or first
 end
@@ -479,11 +480,11 @@ local function langItems()
         end
     end
     if #favRows > 0 then
-        items[#items + 1] = { text = "Favorites", header = true }
+        items[#items + 1] = { text = L["Favorites"], header = true }
         for i = 1, #favRows do items[#items + 1] = favRows[i] end
         -- Skipped when you've favorited everything, so the header can't be left
         -- sitting over an empty list.
-        if #rest > 0 then items[#items + 1] = { text = "All languages", header = true } end
+        if #rest > 0 then items[#items + 1] = { text = L["All languages"], header = true } end
     end
     for i = 1, #rest do items[#items + 1] = rest[i] end
     return items
@@ -497,7 +498,7 @@ local function motherItems()
     local all = Language.GetLanguages()
     -- Just "None". What it means is spelled out in the hint directly below the
     -- dropdown, and saying it twice made the control itself hard to read.
-    local items = { { text = "None", value = "" } }
+    local items = { { text = L["None"], value = "" } }
 
     local favs = (ns.GetFavorites and ns.GetFavorites()) or {}
     local shown = {}
@@ -513,9 +514,9 @@ local function motherItems()
         end
     end
     if #favRows > 0 then
-        items[#items + 1] = { text = "Favorites", header = true }
+        items[#items + 1] = { text = L["Favorites"], header = true }
         for i = 1, #favRows do items[#items + 1] = favRows[i] end
-        items[#items + 1] = { text = "All languages", header = true }
+        items[#items + 1] = { text = L["All languages"], header = true }
     end
     for i = 1, #all do
         local l = all[i]
@@ -527,16 +528,16 @@ local function motherItems()
 end
 
 local function decodeStyleLabel(styleId)
-    if styleId == "inline" then return "In-line (rewrite the chat line, like WoW)" end
-    if styleId == "whisper" then return "Whisper (separate purple line)" end
-    return "Emote (separate yellow * line)"
+    if styleId == "inline" then return L["In-line (rewrite the chat line, like WoW)"] end
+    if styleId == "whisper" then return L["Whisper (separate purple line)"] end
+    return L["Emote (separate yellow * line)"]
 end
 
 local function outputWindowLabel(idx)
-    if not idx or idx == 0 then return "Default (current window)" end
+    if not idx or idx == 0 then return L["Default (current window)"] end
     local name = GetChatWindowInfo and GetChatWindowInfo(idx)
     if name and name ~= "" then return idx .. ": " .. name end
-    return "Chat window " .. idx
+    return string.format(L["Chat window %d"], idx)
 end
 
 -- Every named chat window, plus a "default" entry. Rebuilt on panel show so a
@@ -615,26 +616,24 @@ function CH.statusText()
             -- Finishing and giving up both end a run and leave a record, and
             -- a line that described them identically would be the only place
             -- in the addon that could not tell them apart.
-            return "|cff00ff00Completed|r |cffffd200" .. last.name .. "|r on "
-                .. tostring(last.difficulty) .. " at level "
-                .. tostring(last.level or "?") .. "."
+            return string.format(L["|cff00ff00Completed|r |cffffd200%s|r on %s at level %s."],
+                last.name, tostring(last.difficulty), tostring(last.level or "?"))
         end
         if last then
-            return "|cff808080Last run: " .. last.name .. " on "
-                .. tostring(last.difficulty) .. ", reached level "
-                .. tostring(last.level or "?") .. ".|r"
+            return string.format(L["|cff808080Last run: %s on %s, reached level %s.|r"],
+                last.name, tostring(last.difficulty), tostring(last.level or "?"))
         end
-        return "|cff808080No challenge running.|r"
+        return L["|cff808080No challenge running.|r"]
     end
-    local line = "|cffffd200" .. record.name .. "|r on |cffffff00"
-        .. tostring(record.difficulty) .. "|r -- level "
-        .. tostring(record.level or "?") .. ", " .. record.quests .. " quest"
-        .. (record.quests == 1 and "" or "s") .. "."
+    local line = string.format(record.quests == 1
+            and L["|cffffd200%s|r on |cffffff00%s|r -- level %s, %d quest."]
+            or L["|cffffd200%s|r on |cffffff00%s|r -- level %s, %d quests."],
+        record.name, tostring(record.difficulty), tostring(record.level or "?"), record.quests)
     if record.debug then
-        line = line .. "  |cffff8080Debug run.|r"
+        line = line .. "  |cffff8080" .. L["Debug run."] .. "|r"
     end
     if record.broken then
-        line = line .. "  |cffff4040" .. (C.BrokenText() or "Voided.") .. "|r"
+        line = line .. "  |cffff4040" .. (C.BrokenText() or L["Voided."]) .. "|r"
     end
     return line
 end
@@ -648,10 +647,10 @@ function CH.shortStatus()
     local record = C.Record()
     if not record then return nil end
     if record.broken then
-        return "|cffff4040Voided|r |cff808080at " .. tostring(record.difficulty) .. "|r"
+        return string.format(L["|cffff4040Voided|r |cff808080at %s|r"], tostring(record.difficulty))
     end
-    return "|cffffd200" .. tostring(record.difficulty) .. "|r |cff808080-- level "
-        .. tostring(record.level or "?") .. "|r"
+    return string.format(L["|cffffd200%s|r |cff808080-- level %s|r"],
+        tostring(record.difficulty), tostring(record.level or "?"))
 end
 
 -- Sizes a page's scroll child to the bottom of its last element, so it
@@ -704,7 +703,7 @@ function V.RefreshGeneral()
     if V.walkupEraDropdown and ns.Walkup then
         local W = ns.Walkup
         local v = W.GetEraSetting()
-        local text = W.ERAS[v] or ("This client: " .. W.ERAS[W.ClientEra()])
+        local text = W.ERAS[v] or string.format(L["This client: %s"], W.ERAS[W.ClientEra()])
         V.walkupEraDropdown:SetSelected(v, text)
     end
     layoutMainWidgetLock()
@@ -725,7 +724,7 @@ local function RefreshMain()
     if motherDropdown then
         local m = d.motherTongue
         motherDropdown:SetSelected(m or "",
-            m and Language.GetLanguageName(m) or "None")
+            m and Language.GetLanguageName(m) or L["None"])
         -- The fallback tongue decides what an unknown word turns into, so it
         -- is a difficulty setting wearing a preference's clothes. The
         -- dropdown is a Button underneath, so disabling it stops the menu
@@ -946,7 +945,7 @@ local function learnedRowLabel(langId)
     local name = Language.GetLanguageName(langId)
     local dialects = Language.DialectsOf and Language.DialectsOf(langId)
     if dialects and #dialects > 0 then
-        return name .. "  |cff808080with " .. table.concat(dialects, ", ") .. "|r"
+        return name .. "  |cff808080" .. string.format(L["with %s"], table.concat(dialects, ", ")) .. "|r"
     end
     return name
 end
@@ -972,7 +971,7 @@ local function RefreshLearned()
             local rank, color = ns.Trainer.GetRank(frac)
             local hex = color and string.format("%02x%02x%02x",
                 math.floor(color[1] * 255), math.floor(color[2] * 255), math.floor(color[3] * 255)) or "9fd8ff"
-            rowRef.name:SetText(string.format("%s  |cff%s(%s %d%%)|r",
+            rowRef.name:SetText(string.format(L["%s  |cff%s(%s %d%%)|r"],
                 base, hex, rank, math.floor(frac * 100 + 0.5)))
             if bar then
                 bar.fill:SetWidth(math.max(1, bar.barW * frac))
@@ -1186,36 +1185,37 @@ local function toggleMute()
 end
 
 local function tooltipLines(tt)
-    tt:AddLine("Glyphic")
+    tt:AddLine(L["Glyphic"])
     local muted = ns.IsMuted and ns.IsMuted()
     if muted then
         -- First line and in red, because every readout under it is reporting a
         -- setting that is not in force. A tooltip that says "Language: Orcish"
         -- over a switched-off addon is lying about the next thing you type.
-        tt:AddLine("|cffff0000Switched off|r -- nothing below is in force.", 1, 0.3, 0.3)
+        tt:AddLine(L["|cffff0000Switched off|r -- nothing below is in force."], 1, 0.3, 0.3)
     end
-    tt:AddLine("Language: |cffffffff" .. speakingName(db().language) .. "|r", 0.8, 0.8, 0.8)
-    tt:AddLine("In character: " .. (db().inCharacter and "|cff00ff00YES|r" or "|cffff0000NO|r"), 0.8, 0.8, 0.8)
+    tt:AddLine(string.format(L["Language: |cffffffff%s|r"], speakingName(db().language)), 0.8, 0.8, 0.8)
+    tt:AddLine(string.format(L["In character: %s"],
+        db().inCharacter and L["|cff00ff00YES|r"] or L["|cffff0000NO|r"]), 0.8, 0.8, 0.8)
     if not db().inCharacter and not muted then
         -- Said here because this is where it gets switched off, and a button
         -- that silences four features ought to admit to all four of them.
-        tt:AddLine("Out of character: no tongue, no accent, no audible phrases.", 0.8, 0.5, 0.5)
+        tt:AddLine(L["Out of character: no tongue, no accent, no audible phrases."], 0.8, 0.5, 0.5)
     end
     tt:AddLine(" ")
-    tt:AddLine("|cffffffffLeft-click|r  Open settings", 1, 1, 1)
+    tt:AddLine(L["|cffffffffLeft-click|r  Open settings"], 1, 1, 1)
     local refusal = ns.MuteRefusal and ns.MuteRefusal()
     if refusal then
         -- Greyed rather than hidden. A control that silently does nothing
         -- reads as broken; one that says why reads as a rule.
-        tt:AddLine("|cff808080Right-click|r  " .. refusal, 0.5, 0.5, 0.5, true)
+        tt:AddLine(L["|cff808080Right-click|r  "] .. refusal, 0.5, 0.5, 0.5, true)
     elseif muted then
-        tt:AddLine("|cffffffffRight-click|r  Switch it back on, as you left it", 1, 1, 1)
+        tt:AddLine(L["|cffffffffRight-click|r  Switch it back on, as you left it"], 1, 1, 1)
     else
-        tt:AddLine("|cffffffffRight-click|r  Switch the whole addon off for a minute", 1, 1, 1)
+        tt:AddLine(L["|cffffffffRight-click|r  Switch the whole addon off for a minute"], 1, 1, 1)
     end
     local favCount = (ns.GetFavorites and #ns.GetFavorites()) or 0
-    tt:AddLine("|cffffffffScroll|r  Cycle " ..
-        ((db().favOnly and favCount > 0) and "your favorites" or "learned languages"), 1, 1, 1)
+    tt:AddLine((db().favOnly and favCount > 0) and L["|cffffffffScroll|r  Cycle your favorites"]
+        or L["|cffffffffScroll|r  Cycle learned languages"], 1, 1, 1)
 end
 
 local function setupLDBButton()
@@ -1293,7 +1293,7 @@ local function SetupMinimapButton()
         end,
         onTooltip = function(tt)
             tooltipLines(tt)
-            tt:AddLine("|cffffffffDrag|r  Move around minimap", 1, 1, 1)
+            tt:AddLine(L["|cffffffffDrag|r  Move around minimap"], 1, 1, 1)
         end,
         onAngleChanged = function(angle)
             d.minimap.angle = angle
@@ -1510,7 +1510,7 @@ openWidgetMenu = function()
         local t = m:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
         t:SetPoint("TOPLEFT", m, "TOPLEFT", INSET + 8, -PAD - 3)
         t:SetTextColor(1, 0.82, 0.2)
-        t:SetText("Select Language")
+        t:SetText(L["Select Language"])
         m.title = t
     end
     local listTop = PAD + RH
@@ -1567,7 +1567,7 @@ openWidgetMenu = function()
     rAuto:ClearAllPoints()
     rAuto:SetPoint("TOPLEFT", m, "TOPLEFT", INSET, -footTop)
     rAuto:SetPoint("RIGHT", m, "RIGHT", -INSET, 0)
-    rAuto.text:SetText(d.inCharacter and "Speaking: |cff66dd66IN CHARACTER|r" or "Speaking: |cffdd6666OUT OF CHARACTER|r")
+    rAuto.text:SetText(d.inCharacter and L["Speaking: |cff66dd66IN CHARACTER|r"] or L["Speaking: |cffdd6666OUT OF CHARACTER|r"])
     rAuto:SetScript("OnClick", function()
         toggleInCharacter()
         openWidgetMenu()
@@ -1578,7 +1578,7 @@ openWidgetMenu = function()
     rSet:ClearAllPoints()
     rSet:SetPoint("TOPLEFT", m, "TOPLEFT", INSET, -(footTop + RH))
     rSet:SetPoint("RIGHT", m, "RIGHT", -INSET, 0)
-    rSet.text:SetText("Open settings...")
+    rSet.text:SetText(L["Open settings..."])
     rSet:SetScript("OnClick", function()
         closeWidgetMenu()
         if ns.OpenConfig then ns.OpenConfig() end
@@ -1664,21 +1664,21 @@ local function SetupLanguageWidget()
         icBtn:SetScript("OnEnter", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_TOP")
             local on = not (ns.IsMuted and ns.IsMuted())
-            GameTooltip:SetText(on and "Glyphic is on" or "Glyphic is off", 1, 1, 1)
+            GameTooltip:SetText(on and L["Glyphic is on"] or L["Glyphic is off"], 1, 1, 1)
             if on then
-                GameTooltip:AddLine("Click to switch it off for a minute. Everything "
-                    .. "comes back the way you left it.", 0.8, 0.8, 0.8, true)
+                GameTooltip:AddLine(L["Click to switch it off for a minute. Everything "
+                    .. "comes back the way you left it."], 0.8, 0.8, 0.8, true)
                 -- Said here because this button no longer changes it, and a
                 -- player who used to flip their voice from this plate needs
                 -- telling where it went.
                 if not db().inCharacter then
-                    GameTooltip:AddLine("Your voice is out of character -- chat goes "
+                    GameTooltip:AddLine(L["Your voice is out of character -- chat goes "
                         .. "out as typed. Right-click the bar to change that on "
-                        .. "its own.", 0.8, 0.5, 0.5, true)
+                        .. "its own."], 0.8, 0.5, 0.5, true)
                 end
             else
-                GameTooltip:AddLine("Nothing is in force: no tongue, no accent, no "
-                    .. "hidden quest text, no learning. Click to put it all back.",
+                GameTooltip:AddLine(L["Nothing is in force: no tongue, no accent, no "
+                    .. "hidden quest text, no learning. Click to put it all back."],
                     0.8, 0.5, 0.5, true)
             end
             local refusal = ns.MuteRefusal and ns.MuteRefusal()
@@ -1689,9 +1689,9 @@ local function SetupLanguageWidget()
                 return
             end
             GameTooltip:AddLine(" ")
-            GameTooltip:AddLine("|cffffffffClick|r  Switch", 1, 1, 1)
+            GameTooltip:AddLine(L["|cffffffffClick|r  Switch"], 1, 1, 1)
             local key = GetBindingKey and GetBindingKey("TONGUESOFAZEROTH_TOGGLE_IC")
-            if key then GameTooltip:AddLine("|cffffffffKeybind|r  " .. key .. "  (your voice only)", 1, 1, 1) end
+            if key then GameTooltip:AddLine(string.format(L["|cffffffffKeybind|r  %s  (your voice only)"], key), 1, 1, 1) end
             GameTooltip:Show()
         end)
         icBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -1722,17 +1722,17 @@ local function SetupLanguageWidget()
         end)
         fav:SetScript("OnEnter", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_TOP")
-            GameTooltip:SetText("Scroll only my favorites", 1, 1, 1)
+            GameTooltip:SetText(L["Scroll only my favorites"], 1, 1, 1)
             local n = (ns.GetFavorites and #ns.GetFavorites()) or 0
             if n == 0 then
                 GameTooltip:AddLine(
-                    "No favorites yet. Star a language on its row under Glyphic -> Languages.",
+                    L["No favorites yet. Star a language on its row under Glyphic -> Languages."],
                     0.8, 0.8, 0.8, true)
             elseif db().favOnly then
-                GameTooltip:AddLine("On: scrolling walks your " .. n .. " favorite" ..
-                    (n == 1 and "" or "s") .. ".", 0.4, 0.9, 0.4, true)
+                GameTooltip:AddLine(string.format(n == 1 and L["On: scrolling walks your %d favorite."]
+                    or L["On: scrolling walks your %d favorites."], n), 0.4, 0.9, 0.4, true)
             else
-                GameTooltip:AddLine("Off: scrolling walks everything you've learned.",
+                GameTooltip:AddLine(L["Off: scrolling walks everything you've learned."],
                     0.8, 0.8, 0.8, true)
             end
             GameTooltip:Show()
@@ -1765,16 +1765,16 @@ local function SetupLanguageWidget()
         f._toaTooltip = true
         f:SetScript("OnEnter", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_TOP")
-            GameTooltip:SetText("Glyphic", 1, 1, 1)
-            GameTooltip:AddLine("Language: |cffffffff" .. speakingName(db().language) .. "|r", 0.8, 0.8, 0.8)
+            GameTooltip:SetText(L["Glyphic"], 1, 1, 1)
+            GameTooltip:AddLine(string.format(L["Language: |cffffffff%s|r"], speakingName(db().language)), 0.8, 0.8, 0.8)
             GameTooltip:AddLine(" ")
-            GameTooltip:AddLine("|cffffffffLeft-click|r  Next language", 1, 1, 1)
-            GameTooltip:AddLine("|cffffffffScroll|r  Cycle languages", 1, 1, 1)
-            GameTooltip:AddLine("|cffffffffStar|r  Scroll only favorites", 1, 1, 1)
-            GameTooltip:AddLine("|cffffffffON/OFF|r  Switch the whole addon off for a minute", 1, 1, 1)
-            GameTooltip:AddLine("|cffffffffShift-click|r  Your voice, in or out of character", 1, 1, 1)
-            GameTooltip:AddLine("|cffffffffRight-click|r  Language menu", 1, 1, 1)
-            GameTooltip:AddLine("|cffffffffDrag|r  Move (unlock in options)", 0.7, 0.7, 0.7)
+            GameTooltip:AddLine(L["|cffffffffLeft-click|r  Next language"], 1, 1, 1)
+            GameTooltip:AddLine(L["|cffffffffScroll|r  Cycle languages"], 1, 1, 1)
+            GameTooltip:AddLine(L["|cffffffffStar|r  Scroll only favorites"], 1, 1, 1)
+            GameTooltip:AddLine(L["|cffffffffON/OFF|r  Switch the whole addon off for a minute"], 1, 1, 1)
+            GameTooltip:AddLine(L["|cffffffffShift-click|r  Your voice, in or out of character"], 1, 1, 1)
+            GameTooltip:AddLine(L["|cffffffffRight-click|r  Language menu"], 1, 1, 1)
+            GameTooltip:AddLine(L["|cffffffffDrag|r  Move (unlock in options)"], 0.7, 0.7, 0.7)
             GameTooltip:Show()
         end)
         f:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -1797,7 +1797,7 @@ do
     ForeverUI = type(ForeverUI) == "table" and ForeverUI or {}
     ForeverUI.elements = type(ForeverUI.elements) == "table" and ForeverUI.elements or {}
     table.insert(ForeverUI.elements, {
-        key = "glyphic", label = "Glyphic",
+        key = "glyphic", label = L["Glyphic"],
         frames = { "TonguesOfAzerothLangWidget", "GlyphicWalkupButton", "GlyphicTypingFrame" },
         visible = { idle = true, resting = true },
     })
@@ -1846,7 +1846,7 @@ end
 
 local function BuildMainPanel()
     mainPanel = Compat.CreateOptionsPanel("TonguesOfAzerothOptions")
-    mainPanel.name = "IC Speech"
+    mainPanel.name = L["IC Speech"]
 
     -- Everything lives inside a scroll region so the panel never spills outside
     -- the options window, no matter how tall the layout gets. Anchor children to
@@ -1856,16 +1856,16 @@ local function BuildMainPanel()
     local title = content:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
     title:SetPoint("TOPLEFT", 16, -16)
     -- Spelled out on the page; the nav list keeps the short name.
-    title:SetText("In Character Speech")
+    title:SetText(L["In Character Speech"])
 
     local subtitle = content:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
     subtitle:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -8)
     subtitle:SetPoint("RIGHT", content, "RIGHT", -24, 0)
     subtitle:SetJustifyH("LEFT")
-    subtitle:SetText("Whether you are in character, the tongue you speak, the "
+    subtitle:SetText(L["Whether you are in character, the tongue you speak, the "
         .. "native dialect that fills in the words you haven't learned yet, and "
         .. "your accent. The sentence under them says what the four add up to, "
-        .. "and the preview runs a line through all of it.")
+        .. "and the preview runs a line through all of it."])
     mainPanel.pageInfo = Compat.Collapse(subtitle)
 
     -- The character's voice: the handful of answers somebody changes in the
@@ -1877,7 +1877,7 @@ local function BuildMainPanel()
     -- voice. Apart -- the tongue on one page and the accent on another -- they
     -- read as three unrelated settings, which is what made the interaction
     -- between them so hard to follow.
-    local statusHeader = sectionHeader(content, "Status")
+    local statusHeader = sectionHeader(content, L["Status"])
     statusHeader:SetPoint("TOPLEFT", subtitle, "BOTTOMLEFT", 0, -26)
 
     V.challengeText = content:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
@@ -1891,11 +1891,11 @@ local function BuildMainPanel()
     -- players, get the colors and go on training exactly as before. It mutes
     -- what you send. It's the thing you hit to answer your raid leader in
     -- plain English and hit again after.
-    enableCheck = Compat.CheckRow(content, "Speak in character",
-        "Off mutes everything this addon says for you: your chat goes out exactly "
+    enableCheck = Compat.CheckRow(content, L["Speak in character"],
+        L["Off mutes everything this addon says for you: your chat goes out exactly "
         .. "as typed, with no accent, and audible phrases stay quiet. You still read, "
         .. "color and decode everyone else either way. Applies to the channels "
-        .. "picked under |cffffd200Settings > Chat Channels|r.")
+        .. "picked under |cffffd200Settings > Chat Channels|r."])
     Compat.PlaceRow(enableCheck.row, statusHeader, content, 0, 8)
     enableCheck:SetScript("OnClick", function(self)
         -- Through Core rather than straight at the saved variable, which is
@@ -1915,15 +1915,15 @@ local function BuildMainPanel()
     -- order, over an earlier one that put Speaking first because it is applied
     -- first. The voice sentence below still says how the two combine.
     local DROP_W = 240
-    local nativeRow = Compat.OptionRow(content, "Native dialect",
-        "The tongue your character grew up speaking. Words your fluency in the "
+    local nativeRow = Compat.OptionRow(content, L["Native dialect"],
+        L["The tongue your character grew up speaking. Words your fluency in the "
         .. "language you're speaking does not cover come out in this one instead of "
         .. "English, so a half-learned language sounds like someone falling back on "
         .. "their own. Choosing one makes you fluent in it. Speaking None hands it "
         .. "the whole line, so to talk in plain English with only your accent, speak "
         .. "Common at full fluency. Your accent only shapes "
         .. "English, so it has little left to do once this is set. The sentence under "
-        .. "|cffffd200Your voice|r always says what the two add up to.")
+        .. "|cffffd200Your voice|r always says what the two add up to."])
     Compat.PlaceRow(nativeRow, enableCheck.row, content)
     motherDropdown = Compat.CreateDropdown(content, DROP_W)
     nativeRow:Attach(motherDropdown, DROP_W)
@@ -1938,11 +1938,11 @@ local function BuildMainPanel()
         end
     end
 
-    local speakRow = Compat.OptionRow(content, "Speaking",
-        "The language your character is talking in right now. Change it as "
+    local speakRow = Compat.OptionRow(content, L["Speaking"],
+        L["The language your character is talking in right now. Change it as "
         .. "often as you like -- it follows whoever you are standing next to. "
         .. "How much of it comes through is your fluency, set on |cffffd200Languages|r. "
-        .. "|cffffffffRight-click|r a language to make it a favorite.")
+        .. "|cffffffffRight-click|r a language to make it a favorite."])
     Compat.PlaceRow(speakRow, nativeRow, content)
     langDropdown = Compat.CreateDropdown(content, DROP_W)
     speakRow:Attach(langDropdown, DROP_W)
@@ -1961,10 +1961,10 @@ local function BuildMainPanel()
         if ns.OnSettingsChanged then ns.OnSettingsChanged() else RefreshMain() end
     end
 
-    local accentRow = Compat.OptionRow(content, "Accent",
-        "How your English sounds: the words your languages leave in English are "
+    local accentRow = Compat.OptionRow(content, L["Accent"],
+        L["How your English sounds: the words your languages leave in English are "
         .. "spoken in this accent. Its strength and its flourishes are on "
-        .. "|cffffd200Accents|r.")
+        .. "|cffffd200Accents|r."])
     Compat.PlaceRow(accentRow, speakRow, content)
     V.accentDropdown = Compat.CreateDropdown(content, DROP_W)
     accentRow:Attach(V.accentDropdown, DROP_W)
@@ -1980,7 +1980,7 @@ local function BuildMainPanel()
 
     -- The sentence is the answer to "why does my chat look like that", which
     -- used to take hovering three icons and reading three paragraphs.
-    local voiceHeader = sectionHeader(content, "Your voice")
+    local voiceHeader = sectionHeader(content, L["Your voice"])
     voiceHeader:SetPoint("TOPLEFT", accentRow, "BOTTOMLEFT", 0, -26)
     V.homeVoice = V.voicePreview(content, voiceHeader)
     mainPanel._lastChild = V.homeVoice.output
@@ -2004,7 +2004,7 @@ function V.voicePreview(content, anchor)
 
     local label = content:CreateFontString(nil, "ARTWORK", "GameFontNormal")
     label:SetPoint("TOPLEFT", sentence, "BOTTOMLEFT", 0, -14)
-    label:SetText("Preview")
+    label:SetText(L["Preview"])
 
     local input = CreateFrame("EditBox", nil, content, "InputBoxTemplate")
     input:SetPoint("LEFT", label, "RIGHT", 12, 0)
@@ -2036,7 +2036,7 @@ end
 --  the one switch on it is the one players hit mid-conversation, and the
 --  rest of the voice is a click away on IC Speech.
 --=========================================================================--
-V.HOME_TABS = { "What's new", "About Glyphic" }
+V.HOME_TABS = { L["What's new"], L["About Glyphic"] }
 
 -- Each tab is a stack of lines down the sheet, built once: a font, the
 -- text, and the gap above it. TRP's changelog shape -- a version in large
@@ -2065,35 +2065,35 @@ function V.homeTabText(which)
         return lines
     end
     local author = Compat.GetAddOnMetadata(ADDON, "Author")
-    add(V.HOME_HUGE, "About Glyphic", 10)
-    add("GameFontHighlight", "Speak the languages of Azeroth in chat, and read "
-        .. "them back from other Glyphic players.", 12)
-    add("GameFontNormalLarge", "Commands", 18)
-    add("GameFontHighlight", V.HOME_BULLET .. "|cffffd200/glyphic|r opens this window.\n"
-        .. V.HOME_BULLET .. "|cffffd200/glyphic help|r lists the rest.", 8)
-    add("GameFontNormalLarge", "Credits", 18)
+    add(V.HOME_HUGE, L["About Glyphic"], 10)
+    add("GameFontHighlight", L["Speak the languages of Azeroth in chat, and read "
+        .. "them back from other Glyphic players."], 12)
+    add("GameFontNormalLarge", L["Commands"], 18)
+    add("GameFontHighlight", V.HOME_BULLET .. L["|cffffd200/glyphic|r opens this window."] .. "\n"
+        .. V.HOME_BULLET .. L["|cffffd200/glyphic help|r lists the rest."], 8)
+    add("GameFontNormalLarge", L["Credits"], 18)
     if not author or author == "" then author = "JesseMods" end
-    add("GameFontHighlight", "Made by |cffffd200" .. author .. "|r\n"
-        .. "Currently playing WoW: Forever on RP as |cffffd200Jessiah Oathbreaker|r\n"
-        .. "Feel free to whisper me in game with any questions or feedback!", 8)
-    add("GameFontNormalLarge", "Contributors", 18)
+    add("GameFontHighlight", string.format(L["Made by |cffffd200%s|r"], author) .. "\n"
+        .. L["Currently playing WoW: Forever on RP as |cffffd200Jessiah Oathbreaker|r"] .. "\n"
+        .. L["Feel free to whisper me in game with any questions or feedback!"], 8)
+    add("GameFontNormalLarge", L["Contributors"], 18)
     add("GameFontHighlight", table.concat({ "Bockses", "Tirasa", "Rhysi",
         "RizTheHuntress", "xxglitch404xx", "Andrey_IMN", "Ralof_le_roux", "OruSkyes" },
         "  |cff8a7a5a\194\183|r  "), 8)
-    add("GameFontDisableSmall", "Formerly Tongues of Azeroth.", 16)
+    add("GameFontDisableSmall", L["Formerly Tongues of Azeroth."], 16)
     return lines
 end
 
 function V.BuildHome()
     local panel = Compat.CreateOptionsPanel("GlyphicHomeOptions")
-    panel.name = "Glyphic"
+    panel.name = L["Glyphic"]
     V.homePanel = panel
-    panel.pageInfo = "Speak the languages of Azeroth in chat, Tongues-style.\n\n"
+    panel.pageInfo = L["Speak the languages of Azeroth in chat, Tongues-style.\n\n"
         .. "|cffffd200Speak in character|r is the switch you'll reach for most: off, "
         .. "your chat goes out exactly as typed. The sentence under it says what "
         .. "your chat sounds like right now; the language, native dialect and "
         .. "accent behind it are on |cffffd200IC Speech|r.\n\n"
-        .. "Hover |TInterface\\Common\\help-i:14|t beside a setting for what it does."
+        .. "Hover |TInterface\\Common\\help-i:14|t beside a setting for what it does."]
 
     -- The name, over the glyph circle the list's foot carries.
     -- Small enough to sit wholly between the page's top edge and the Status
@@ -2126,7 +2126,7 @@ function V.BuildHome()
     local title = panel:CreateFontString(nil, "ARTWORK",
         _G.Fancy32Font and "Fancy32Font" or "GameFontNormalHuge")
     title:SetPoint("TOP", panel, "TOP", 20, -38)
-    title:SetText("Glyphic")
+    title:SetText(L["Glyphic"])
     title:SetTextColor(1, 0.82, 0)
     title:SetShadowColor(0, 0, 0, 1)
     title:SetShadowOffset(2, -2)
@@ -2137,7 +2137,7 @@ function V.BuildHome()
     mark:SetTexture("Interface\\AddOns\\Glyphic\\Media\\Glyphic-Mark-On")
     local tagline = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
     tagline:SetPoint("TOP", title, "BOTTOM", -20, -10)
-    tagline:SetText("The languages of Azeroth, spoken in chat")
+    tagline:SetText(L["The languages of Azeroth, spoken in chat"])
     tagline:SetShadowColor(0, 0, 0, 1)
     tagline:SetShadowOffset(1, -1)
     V.homeVersion = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
@@ -2156,16 +2156,16 @@ function V.BuildHome()
     -- and a label wearing it gets clicked.
     local heading = box:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
     heading:SetPoint("TOPLEFT", box, "TOPLEFT", 14, -12)
-    heading:SetText("Status")
+    heading:SetText(L["Status"])
     V.homeStatusHeading = heading
     local rule = Compat.Divider(box)
     rule:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -5)
     rule:SetPoint("RIGHT", box, "RIGHT", -14, 0)
 
-    V.homeEnable = Compat.CheckRow(box, "Speak in character",
-        "Off mutes everything this addon says for you: your chat goes out exactly "
+    V.homeEnable = Compat.CheckRow(box, L["Speak in character"],
+        L["Off mutes everything this addon says for you: your chat goes out exactly "
         .. "as typed, with no accent, and audible phrases stay quiet. You still read, "
-        .. "color and decode everyone else either way.")
+        .. "color and decode everyone else either way."])
     V.homeEnable.row:SetPoint("TOPLEFT", box, "TOPLEFT", 12, -42)
     V.homeEnable.row:SetPoint("RIGHT", box, "RIGHT", -12, 0)
     V.homeEnable:SetScript("OnClick", function(self)
@@ -2188,7 +2188,7 @@ function V.BuildHome()
     local voiceBtn = CreateFrame("Button", nil, box, "UIPanelButtonTemplate")
     voiceBtn:SetSize(130, 22)
     voiceBtn:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", -12, 12)
-    voiceBtn:SetText("IC Speech")
+    voiceBtn:SetText(L["IC Speech"])
     voiceBtn:SetScript("OnClick", function() ns.OpenVoiceConfig() end)
     V.homeVoiceButton = voiceBtn
 
@@ -2271,7 +2271,7 @@ function V.RefreshHome()
     CH.setLocked(V.homeEnable, CH.lockedBy("inCharacter"))
     V.homeSentence:SetText(V.voiceSentence())
     local version = Compat.GetAddOnMetadata(ADDON, "Version")
-    V.homeVersion:SetText(version and ("Version " .. version) or "")
+    V.homeVersion:SetText(version and string.format(L["Version %s"], version) or "")
     V.ShowHomeTab(V.homeTab or 1)
 end
 
@@ -2281,30 +2281,30 @@ end
 --=========================================================================--
 function V.BuildGeneral()
     local panel = Compat.CreateOptionsPanel("GlyphicGeneralOptions")
-    panel.name = "General"
+    panel.name = L["General"]
     V.generalPanel = panel
     local content = Compat.CreateScrollContent(panel, 400)
 
     local title = content:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
     title:SetPoint("TOPLEFT", 16, -16)
-    title:SetText("General")
+    title:SetText(L["General"])
 
-    local header = sectionHeader(content, "Interface")
+    local header = sectionHeader(content, L["Interface"])
     header:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -26)
 
-    minimapCheck = Compat.CheckRow(content, "Show minimap button",
-        "Left-click it to open this window, right-click to switch the whole "
+    minimapCheck = Compat.CheckRow(content, L["Show minimap button"],
+        L["Left-click it to open this window, right-click to switch the whole "
         .. "addon off for a minute (and back on as you left it), and scroll over "
-        .. "it to cycle languages.")
+        .. "it to cycle languages."])
     Compat.PlaceRow(minimapCheck.row, header, content, 0, 8)
     minimapCheck:SetScript("OnClick", function(self)
         db().minimap.hide = not self:GetChecked()
         ApplyMinimapShown()
     end)
 
-    widgetCheck = Compat.CheckRow(content, "Show floating language bar",
-        "A small bar showing the language you are speaking, with a button that "
-        .. "switches the addon off and back on. Click the language to change it.")
+    widgetCheck = Compat.CheckRow(content, L["Show floating language bar"],
+        L["A small bar showing the language you are speaking, with a button that "
+        .. "switches the addon off and back on. Click the language to change it."])
     Compat.PlaceRow(widgetCheck.row, minimapCheck.row, content)
     widgetCheck:SetScript("OnClick", function(self)
         db().widget.enabled = self:GetChecked() and true or false
@@ -2313,40 +2313,40 @@ function V.BuildGeneral()
         V.RefreshGeneral()
     end)
 
-    widgetLockCheck = Compat.CheckRow(content, "Lock the floating bar in place")
+    widgetLockCheck = Compat.CheckRow(content, L["Lock the floating bar in place"])
     Compat.PlaceRow(widgetLockCheck.row, widgetCheck.row, content, 20)
     widgetLockCheck:SetScript("OnClick", function(self)
         db().widget.locked = self:GetChecked() and true or false
     end)
 
-    V.updateCheck = Compat.CheckRow(content, "Tell me when a new version is out",
-        "Glyphic hears which version other Glyphic users in your guild and group "
-        .. "run. When one is newer than yours, you get a popup once per session.")
+    V.updateCheck = Compat.CheckRow(content, L["Tell me when a new version is out"],
+        L["Glyphic hears which version other Glyphic users in your guild and group "
+        .. "run. When one is newer than yours, you get a popup once per session."])
     V.generalContent = content
     V.updateCheck:SetScript("OnClick", function(self)
         db().updateNotice = self:GetChecked() and true or false
     end)
 
-    V.walkupCheck = Compat.CheckRow(content, "Show walkup button",
-        "A button that has your character think out loud in /say, shaped by "
+    V.walkupCheck = Compat.CheckRow(content, L["Show walkup button"],
+        L["A button that has your character think out loud in /say, shaped by "
         .. "their race and class, as a hook for anyone nearby. One click opens "
         .. "with a lead-in like \"You know...\", the next says the thought. "
-        .. "It also has a keybind and /glyphic walkup.")
+        .. "It also has a keybind and /glyphic walkup."])
     Compat.PlaceRow(V.walkupCheck.row, V.updateCheck.row, content)
     V.walkupCheck:SetScript("OnClick", function(self)
         if ns.Walkup then ns.Walkup.SetShown(self:GetChecked()) end
     end)
 
-    V.walkupEraRow = Compat.OptionRow(content, "Walkup lines from",
-        "Leaves out walkup lines about events from later expansions, so a dwarf "
+    V.walkupEraRow = Compat.OptionRow(content, L["Walkup lines from"],
+        L["Leaves out walkup lines about events from later expansions, so a dwarf "
         .. "in a Classic-era world isn't mourning a dam that hasn't burst yet. "
         .. "|cffffd200Match this client|r uses Classic on Classic Era and WoW: "
-        .. "Forever, each Classic flavor's own expansion, and everything on Retail.")
+        .. "Forever, each Classic flavor's own expansion, and everything on Retail."])
     Compat.PlaceRow(V.walkupEraRow, V.walkupCheck.row, content)
     V.walkupEraDropdown = Compat.CreateDropdown(content, 240)
     V.walkupEraRow:Attach(V.walkupEraDropdown, 240)
     if ns.Walkup then
-        local items = { { text = "Match this client", value = "auto" } }
+        local items = { { text = L["Match this client"], value = "auto" } }
         for i, name in ipairs(ns.Walkup.ERAS) do items[#items + 1] = { text = name, value = i } end
         V.walkupEraDropdown:SetItems(items)
     end
@@ -2373,29 +2373,29 @@ end
 --=========================================================================--
 local function BuildChatPanel()
     chatPanel = Compat.CreateOptionsPanel("TonguesOfAzerothChatOptions")
-    chatPanel.name = "Chat Channels"
+    chatPanel.name = L["Chat Channels"]
     chatPanel.parent = mainPanel.name
 
     local content = Compat.CreateScrollContent(chatPanel, 700)
 
     local title = content:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
     title:SetPoint("TOPLEFT", 16, -16)
-    title:SetText("Chat Channels")
+    title:SetText(L["Chat Channels"])
 
     local subtitle = content:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
     subtitle:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -8)
     subtitle:SetPoint("RIGHT", content, "RIGHT", -24, 0)
     subtitle:SetJustifyH("LEFT")
-    subtitle:SetText("Where you speak in character, and how names and languages are colored in your chat window.")
+    subtitle:SetText(L["Where you speak in character, and how names and languages are colored in your chat window."])
     chatPanel.pageInfo = Compat.Collapse(subtitle)
 
     --------------------------------------------------------------------
     -- When you speak
     --------------------------------------------------------------------
-    local speakHeader = sectionHeader(content, "When you speak")
+    local speakHeader = sectionHeader(content, L["When you speak"])
     speakHeader:SetPoint("TOPLEFT", subtitle, "BOTTOMLEFT", 0, -26)
-    infoFor(content, speakHeader, "The channels you're in character on. Your tongue "
-        .. "and your accent both follow this list; anywhere unchecked, you speak plainly.")
+    infoFor(content, speakHeader, L["The channels you're in character on. Your tongue "
+        .. "and your accent both follow this list; anywhere unchecked, you speak plainly."])
 
     -- An empty line under the heading for the grid to hang from, so the grid
     -- keeps one anchor whatever sits above it.
@@ -2437,15 +2437,15 @@ local function BuildChatPanel()
     channelBottom:SetPoint("TOPLEFT", channelHint, "BOTTOMLEFT", 0, -10 - half * ROW_H)
     channelBottom:SetText(" ")
 
-    namesCheck = Compat.CheckRow(content, "Leave player names readable", function()
-        return "Names pass through untranslated, the way a real language treats a "
+    namesCheck = Compat.CheckRow(content, L["Leave player names readable"], function()
+        return L["Names pass through untranslated, the way a real language treats a "
             .. "proper noun, so someone can tell they're being addressed even "
             .. "when they can't read the rest.\n\n"
             .. "|cff999999Recognises people who have spoken near you, your group, guild and "
             .. "friends, and whoever you target. A name only counts when you "
-            .. "capitalise it, so ordinary words keep translating.|r"
-            .. (ns.Names and ("\n\n|cff999999" .. ns.Names.Count()
-                .. " name(s) remembered right now.|r") or "")
+            .. "capitalise it, so ordinary words keep translating.|r"]
+            .. (ns.Names and ("\n\n|cff999999" .. string.format(L["%d name(s) remembered right now."],
+                ns.Names.Count()) .. "|r") or "")
     end)
     Compat.PlaceRow(namesCheck.row, channelBottom, content, 0, 4)
     namesCheck:SetScript("OnClick", function(self)
@@ -2455,15 +2455,15 @@ local function BuildChatPanel()
     end)
 
     -- Indented because it only means anything while the box above is ticked.
-    nameColorCheck = Compat.CheckRow(content, "Color those names in your chat window", function()
-        return "A name that came through untranslated and a word your fluency "
+    nameColorCheck = Compat.CheckRow(content, L["Color those names in your chat window"], function()
+        return string.format(L["A name that came through untranslated and a word your fluency "
             .. "happened to leave in English look identical. Coloring the "
             .. "names says which is which.\n\n"
             .. "Class color when the class is known -- from your group, guild, "
-            .. "friends or whoever you've targeted -- and "
-            .. "|cff" .. (ns.Colors and ns.Colors.NameHex() or "ffd100") .. "gold|r "
+            .. "friends or whoever you've targeted -- and |cff%sgold|r "
             .. "otherwise.\n\n|cff999999Only your own chat window is painted. Nothing "
-            .. "is added to the message other people receive.|r"
+            .. "is added to the message other people receive.|r"],
+            ns.Colors and ns.Colors.NameHex() or "ffd100")
     end)
     Compat.PlaceRow(nameColorCheck.row, namesCheck.row, content, 20)
     nameColorCheck:SetScript("OnClick", function(self)
@@ -2487,15 +2487,15 @@ local function BuildChatPanel()
         return cb
     end
 
-    colorTagCheck = colorCheck("Color tags",
-        "Paint the [Language] tag in that tongue's color, so you can tell Demonic from Old God at a glance -- including on lines you can't read yet.\n\nOn its own this colors the tag and nothing else: the words underneath stay the channel's own color, the same as every other language in the window. \"Tint all speech\" is what extends it to the sentence.",
+    colorTagCheck = colorCheck(L["Color tags"],
+        L["Paint the [Language] tag in that tongue's color, so you can tell Demonic from Old God at a glance -- including on lines you can't read yet.\n\nOn its own this colors the tag and nothing else: the words underneath stay the channel's own color, the same as every other language in the window. \"Tint all speech\" is what extends it to the sentence."],
         function() return ns.Colors and ns.Colors.TagsEnabled() end,
         function(v) ns.Colors.SetTagsEnabled(v) end)
-    local colorHeader = sectionHeader(content, "Colors")
+    local colorHeader = sectionHeader(content, L["Colors"])
     colorHeader:SetPoint("TOPLEFT", nameColorCheck.row, "BOTTOMLEFT", -20, -26)
-    infoFor(content, colorHeader, "Which color each tongue gets is set on its own "
+    infoFor(content, colorHeader, L["Which color each tongue gets is set on its own "
         .. "row, under |cffffd200Languages|r. These decide whether any color reaches "
-        .. "your chat window at all.")
+        .. "your chat window at all."])
     Compat.PlaceRow(colorTagCheck.row, colorHeader, content, 0, 8)
 
     -- "Tint all speech" rather than "Tint speech". The old label read as "tint
@@ -2504,14 +2504,14 @@ local function BuildChatPanel()
     -- That got reported as a bug twice by somebody who had ticked it while
     -- testing and then read it as a colour fault rather than as the setting
     -- doing its job. "All" is the word that was missing.
-    colorSpeechCheck = colorCheck("Tint all speech",
-        "Color the spoken words as well as the tag, so a line in a tongue arrives painted end to end.\n\nOff by default -- the tag alone marks the language without repainting whole conversations, and leaving the words in the channel's own color is what makes Glyphic's languages look like the game's.\n\nIndependent of \"Color tags\": either can be on without the other.",
+    colorSpeechCheck = colorCheck(L["Tint all speech"],
+        L["Color the spoken words as well as the tag, so a line in a tongue arrives painted end to end.\n\nOff by default -- the tag alone marks the language without repainting whole conversations, and leaving the words in the channel's own color is what makes Glyphic's languages look like the game's.\n\nIndependent of \"Color tags\": either can be on without the other."],
         function() return ns.Colors and ns.Colors.SpeechEnabled() end,
         function(v) ns.Colors.SetSpeechEnabled(v) end)
     Compat.PlaceRow(colorSpeechCheck.row, colorTagCheck.row, content)
 
-    colorRealCheck = colorCheck("Tint in-game languages",
-        "Also color WoW's own languages from players who don't run the addon. Off by default: nearly all chat is Common or your faction's tongue, so this tints most of the window rather than picking anything out of it.",
+    colorRealCheck = colorCheck(L["Tint in-game languages"],
+        L["Also color WoW's own languages from players who don't run the addon. Off by default: nearly all chat is Common or your faction's tongue, so this tints most of the window rather than picking anything out of it."],
         function() return ns.Colors and ns.Colors.RealLanguagesEnabled() end,
         function(v) ns.Colors.SetRealLanguagesEnabled(v) end)
     Compat.PlaceRow(colorRealCheck.row, colorSpeechCheck.row, content)
@@ -2535,25 +2535,25 @@ end
 -- typed. See ns.StashKeptWords.
 function V.BuildReserved()
     local panel = Compat.CreateOptionsPanel("GlyphicReservedOptions")
-    panel.name = "Reserved Words"
+    panel.name = L["Reserved Words"]
     local content = Compat.CreateScrollContent(panel, 300)
 
     local title = content:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
     title:SetPoint("TOPLEFT", 16, -16)
-    title:SetText("Reserved Words")
-    panel.pageInfo = "Words you always say your own way. Separate them with commas; "
+    title:SetText(L["Reserved Words"])
+    panel.pageInfo = L["Words you always say your own way. Separate them with commas; "
         .. "capitals don't matter, and a phrase counts as one entry. Your lines go out "
-        .. "with these words as typed, so everyone reads them that way."
+        .. "with these words as typed, so everyone reads them that way."]
 
-    local lang = V.KeepWordsBox(content, title, 0, "Language",
-        "Words and names your tongue never translates, e.g. "
+    local lang = V.KeepWordsBox(content, title, 0, L["Language"],
+        L["Words and names your tongue never translates, e.g. "
         .. "|cffffd200Thrall, Light's Hope, Stormwind|r. They stay English, and "
-        .. "still take your accent unless they are listed below too.",
+        .. "still take your accent unless they are listed below too."],
         function() return db().keepWords end,
         function(text) db().keepWords = text end)
 
-    local accent = V.KeepWordsBox(content, lang, -6, "Accent",
-        "Words your accent never respells, e.g. |cffffd200you, the, Thrall|r.",
+    local accent = V.KeepWordsBox(content, lang, -6, L["Accent"],
+        L["Words your accent never respells, e.g. |cffffd200you, the, Thrall|r."],
         function() return db().accent.keepWords end,
         function(text) db().accent.keepWords = text end)
 
@@ -2622,17 +2622,17 @@ end
 function V.BuildTyping()
     local T = ns.Typing
     local panel = Compat.CreateOptionsPanel("GlyphicTypingOptions")
-    panel.name = "Typing Indicator"
+    panel.name = L["Typing Indicator"]
     V.typingPanel = panel
     local content = Compat.CreateScrollContent(panel, 700)
     local rows = {}
 
     local title = content:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
     title:SetPoint("TOPLEFT", 16, -16)
-    title:SetText("Typing Indicator")
-    panel.pageInfo = "Shows when another Glyphic user nearby is in the middle of writing, "
+    title:SetText(L["Typing Indicator"])
+    panel.pageInfo = L["Shows when another Glyphic user nearby is in the middle of writing, "
         .. "so you know to wait for them. Only the fact that someone is typing is sent, "
-        .. "never the words."
+        .. "never the words."]
     if not T then return panel end
 
     local function refresh()
@@ -2656,38 +2656,38 @@ function V.BuildTyping()
     local function add(row) rows[#rows + 1] = row; return row end
 
     --  Sharing ---------------------------------------------------------------
-    local shareHeader = sectionHeader(content, "Sharing")
+    local shareHeader = sectionHeader(content, L["Sharing"])
     shareHeader:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -26)
-    V.typingShareCheck = Compat.CheckRow(content, "Let others see when you're typing",
-        "While you type in /say, /emote or /yell, other Glyphic users within about "
-        .. "40 yards see that you are. Never for whispers, guild chat or slash commands.")
+    V.typingShareCheck = Compat.CheckRow(content, L["Let others see when you're typing"],
+        L["While you type in /say, /emote or /yell, other Glyphic users within about "
+        .. "40 yards see that you are. Never for whispers, guild chat or slash commands."])
     Compat.PlaceRow(V.typingShareCheck.row, shareHeader, content, 0, 8)
     V.typingShareCheck:SetScript("OnClick", function(self)
         T.SetSharing(self:GetChecked())
         refresh()
     end)
-    V.typingGroupCheck = Compat.CheckRow(content, "Also in party and raid chat",
-        "Your group sees you typing in party, raid or instance chat, wherever they are.")
+    V.typingGroupCheck = Compat.CheckRow(content, L["Also in party and raid chat"],
+        L["Your group sees you typing in party, raid or instance chat, wherever they are."])
     Compat.PlaceRow(V.typingGroupCheck.row, V.typingShareCheck.row, content, 20)
     V.typingGroupCheck:SetScript("OnClick", function(self)
         T.Set("groupShare", self:GetChecked())
     end)
 
     --  Showing ---------------------------------------------------------------
-    local showHeader = sectionHeader(content, "Showing")
+    local showHeader = sectionHeader(content, L["Showing"])
     showHeader:SetPoint("TOPLEFT", V.typingGroupCheck.row, "BOTTOMLEFT", -20, -20)
-    local showRow = add(V.ChoiceRow(content, "Show who's typing",
-        "|cffffd200Above nameplates|r needs friendly nameplates switched on in the "
-        .. "game's own settings.", "show"))
+    local showRow = add(V.ChoiceRow(content, L["Show who's typing"],
+        L["|cffffd200Above nameplates|r needs friendly nameplates switched on in the "
+        .. "game's own settings."], "show"))
     Compat.PlaceRow(showRow, showHeader, content, 0, 8)
-    local colorRow = add(V.ChoiceRow(content, "Name colour",
-        "|cffffd200Chat colour|r matches the channel they're typing in. "
+    local colorRow = add(V.ChoiceRow(content, L["Name colour"],
+        L["|cffffd200Chat colour|r matches the channel they're typing in. "
         .. "|cffffd200Class colour|r needs Glyphic to have seen their class, so "
-        .. "strangers fall back to the chat colour.", "nameColor", refresh))
+        .. "strangers fall back to the chat colour."], "nameColor", refresh))
     Compat.PlaceRow(colorRow, showRow, content)
 
-    local swatchRow = Compat.OptionRow(content, "Your colour",
-        "Used when Name colour is set to |cffffd200One colour|r.")
+    local swatchRow = Compat.OptionRow(content, L["Your colour"],
+        L["Used when Name colour is set to |cffffd200One colour|r."])
     Compat.PlaceRow(swatchRow, colorRow, content)
     local swatch = CreateFrame("Button", nil, swatchRow)
     Compat.IconButton(swatch, nil, 24)
@@ -2700,27 +2700,27 @@ function V.BuildTyping()
             onChange = function(nr, ng, nb) T.SetColor(nr, ng, nb); refresh() end,
             onCancel = function(or_, og, ob) T.SetColor(or_, og, ob); refresh() end,
         })
-        if not opened and ns.Print then ns.Print("No colour picker on this client.") end
+        if not opened and ns.Print then ns.Print(L["No colour picker on this client."]) end
     end)
 
     --  Floating list -----------------------------------------------------------
-    local listHeader = sectionHeader(content, "Floating list")
+    local listHeader = sectionHeader(content, L["Floating list"])
     listHeader:SetPoint("TOPLEFT", swatchRow, "BOTTOMLEFT", 0, -20)
-    local bgRow = add(V.ChoiceRow(content, "Background", nil, "background"))
+    local bgRow = add(V.ChoiceRow(content, L["Background"], nil, "background"))
     Compat.PlaceRow(bgRow, listHeader, content, 0, 8)
-    local alphaRow = add(V.SliderRow(content, "Background opacity", nil, "bgAlpha", "%"))
+    local alphaRow = add(V.SliderRow(content, L["Background opacity"], nil, "bgAlpha", "%"))
     Compat.PlaceRow(alphaRow, bgRow, content)
-    local sizeRow = add(V.SliderRow(content, "Text size", nil, "fontSize"))
+    local sizeRow = add(V.SliderRow(content, L["Text size"], nil, "fontSize"))
     Compat.PlaceRow(sizeRow, alphaRow, content)
-    V.typingLockCheck = Compat.CheckRow(content, "Lock the list in place")
+    V.typingLockCheck = Compat.CheckRow(content, L["Lock the list in place"])
     Compat.PlaceRow(V.typingLockCheck.row, sizeRow, content)
     V.typingLockCheck:SetScript("OnClick", function(self)
         T.Set("locked", self:GetChecked())
     end)
 
-    local posRow = Compat.OptionRow(content, "Position",
-        "|cffffd200Preview|r shows the list with two made-up typists for ten "
-        .. "seconds, so you can see your settings and drag it where you want it.")
+    local posRow = Compat.OptionRow(content, L["Position"],
+        L["|cffffd200Preview|r shows the list with two made-up typists for ten "
+        .. "seconds, so you can see your settings and drag it where you want it."])
     Compat.PlaceRow(posRow, V.typingLockCheck.row, content)
     local buttons = CreateFrame("Frame", nil, posRow)
     buttons:SetSize(206, 22)
@@ -2728,23 +2728,23 @@ function V.BuildTyping()
     local resetBtn = CreateFrame("Button", nil, buttons, "UIPanelButtonTemplate")
     resetBtn:SetSize(100, 22)
     resetBtn:SetPoint("RIGHT", buttons, "RIGHT", 0, 0)
-    resetBtn:SetText("Reset")
+    resetBtn:SetText(L["Reset"])
     resetBtn:SetScript("OnClick", function() T.ResetPosition(); T.Preview() end)
     local previewBtn = CreateFrame("Button", nil, buttons, "UIPanelButtonTemplate")
     previewBtn:SetSize(100, 22)
     previewBtn:SetPoint("RIGHT", resetBtn, "LEFT", -6, 0)
-    previewBtn:SetText("Preview")
+    previewBtn:SetText(L["Preview"])
     previewBtn:SetScript("OnClick", function() T.Preview() end)
     V.typingPreviewButton, V.typingResetButton = previewBtn, resetBtn
 
     --  Nameplates ------------------------------------------------------------
-    local plateHeader = sectionHeader(content, "Nameplates")
+    local plateHeader = sectionHeader(content, L["Nameplates"])
     plateHeader:SetPoint("TOPLEFT", posRow, "BOTTOMLEFT", 0, -20)
-    local plateTextRow = add(V.ChoiceRow(content, "Label", nil, "plateText"))
+    local plateTextRow = add(V.ChoiceRow(content, L["Label"], nil, "plateText"))
     Compat.PlaceRow(plateTextRow, plateHeader, content, 0, 8)
-    local plateSizeRow = add(V.SliderRow(content, "Text size", nil, "plateSize"))
+    local plateSizeRow = add(V.SliderRow(content, L["Text size"], nil, "plateSize"))
     Compat.PlaceRow(plateSizeRow, plateTextRow, content)
-    local offsetRow = add(V.SliderRow(content, "Height above the nameplate", nil, "plateOffset"))
+    local offsetRow = add(V.SliderRow(content, L["Height above the nameplate"], nil, "plateOffset"))
     Compat.PlaceRow(offsetRow, plateSizeRow, content)
 
     panel._lastChild = offsetRow
@@ -2756,23 +2756,23 @@ end
 --=========================================================================--
 function V.BuildAdvanced()
     local panel = Compat.CreateOptionsPanel("GlyphicAdvancedOptions")
-    panel.name = "Advanced"
+    panel.name = L["Advanced"]
     V.advancedPanel = panel
     local content = Compat.CreateScrollContent(panel, 500)
 
     local title = content:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
     title:SetPoint("TOPLEFT", 16, -16)
-    title:SetText("Advanced")
+    title:SetText(L["Advanced"])
 
-    local speakHeader = sectionHeader(content, "When you speak")
+    local speakHeader = sectionHeader(content, L["When you speak"])
     speakHeader:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -26)
 
     -- The [Language] tag itself is always on (it's what lets other players
     -- decode your speech reliably), so it isn't exposed as a setting. Only the
     -- optional fluency adjective prefix is configurable.
-    fluencyCheck = Compat.CheckRow(content, "Show your fluency in the [Language] tag",
-        "Adds how well you speak the tongue to the tag everyone sees: "
-        .. "[Partial Orcish] instead of [Orcish].")
+    fluencyCheck = Compat.CheckRow(content, L["Show your fluency in the [Language] tag"],
+        L["Adds how well you speak the tongue to the tag everyone sees: "
+        .. "[Partial Orcish] instead of [Orcish]."])
     Compat.PlaceRow(fluencyCheck.row, speakHeader, content, 0, 8)
     fluencyCheck:SetScript("OnClick", function(self)
         db().tagFluency = self:GetChecked() and true or false
@@ -2781,11 +2781,11 @@ function V.BuildAdvanced()
 
     -- The instance restriction is a Blizzard limitation, not an addon bug, and
     -- it is said behind the switch it explains rather than printed under it.
-    autoDisableCheck = Compat.CheckRow(content, "Pause translation during instances",
-        "|cffffd200Heads-up:|r During boss fights Blizzard blocks addons from reading "
+    autoDisableCheck = Compat.CheckRow(content, L["Pause translation during instances"],
+        L["|cffffd200Heads-up:|r During boss fights Blizzard blocks addons from reading "
         .. "chat, so Glyphic can't translate or decode inside instances either way. "
         .. "This is a game restriction, not a bug. Accents are unaffected and keep "
-        .. "working there.")
+        .. "working there."])
     Compat.PlaceRow(autoDisableCheck.row, fluencyCheck.row, content)
     autoDisableCheck:SetScript("OnClick", function(self)
         db().autoDisableInInstances = self:GetChecked() and true or false
@@ -2793,13 +2793,13 @@ function V.BuildAdvanced()
         if ns.RefreshInstanceState then ns.RefreshInstanceState() end
     end)
 
-    local listenHeader = sectionHeader(content, "When you listen")
+    local listenHeader = sectionHeader(content, L["When you listen"])
     listenHeader:SetPoint("TOPLEFT", autoDisableCheck.row, "BOTTOMLEFT", 0, -26)
 
     local DROP_W = 240
-    local styleRow = Compat.OptionRow(content, "Decode display style",
-        "How a tongue you understand is shown to you once it's decoded. Which "
-        .. "languages you understand is set under |cffffd200Languages|r.")
+    local styleRow = Compat.OptionRow(content, L["Decode display style"],
+        L["How a tongue you understand is shown to you once it's decoded. Which "
+        .. "languages you understand is set under |cffffd200Languages|r."])
     Compat.PlaceRow(styleRow, listenHeader, content, 0, 8)
     decodeStyleDropdown = Compat.CreateDropdown(content, DROP_W)
     styleRow:Attach(decodeStyleDropdown, DROP_W)
@@ -2812,8 +2812,8 @@ function V.BuildAdvanced()
         db().decodeStyle = value
     end
 
-    local outputRow = Compat.OptionRow(content, "Show translations in",
-        "Which chat window a decoded line is printed to.")
+    local outputRow = Compat.OptionRow(content, L["Show translations in"],
+        L["Which chat window a decoded line is printed to."])
     Compat.PlaceRow(outputRow, styleRow, content)
     outputDropdown = Compat.CreateDropdown(content, DROP_W)
     outputRow:Attach(outputDropdown, DROP_W)
@@ -2823,16 +2823,16 @@ function V.BuildAdvanced()
         outputDropdown:SetSelected(value, outputWindowLabel(value))
     end
 
-    local hideRow = Compat.OptionRow(content, "Hide [Language] tags",
-        "Shows Glyphic speech without its [Language] tag in your own chat windows, "
+    local hideRow = Compat.OptionRow(content, L["Hide [Language] tags"],
+        L["Shows Glyphic speech without its [Language] tag in your own chat windows, "
         .. "on your own lines only or on everyone's. Only you see the difference: "
         .. "lines still go out tagged, because that is how other players' Glyphic "
         .. "knows to decode them. With the tag gone its colour goes too; "
-        .. "|cffffd200Tint all speech|r on Chat Channels colours the words instead.")
+        .. "|cffffd200Tint all speech|r on Chat Channels colours the words instead."])
     Compat.PlaceRow(hideRow, outputRow, content)
     V.hideTagDropdown = Compat.CreateDropdown(content, DROP_W)
     hideRow:Attach(V.hideTagDropdown, DROP_W)
-    V.HIDE_TAG_LABELS = { off = "Never", mine = "On my own lines", all = "On everyone's lines" }
+    V.HIDE_TAG_LABELS = { off = L["Never"], mine = L["On my own lines"], all = L["On everyone's lines"] }
     V.hideTagDropdown:SetItems({
         { text = V.HIDE_TAG_LABELS.off,  value = "off" },
         { text = V.HIDE_TAG_LABELS.mine, value = "mine" },
@@ -2892,7 +2892,7 @@ local function BuildLearnedPanel()
     -- the speaking controls. Those are on the landing page now, and the page
     -- list down the left wants short names, so it is the list of languages
     -- and is called that.
-    learnedPanel.name = "Languages"
+    learnedPanel.name = L["Languages"]
 
     -- This panel outgrew the window. It now carries two dropdowns, five
     -- checkboxes, a live preview and a row for every language you know, and on
@@ -2909,13 +2909,13 @@ local function BuildLearnedPanel()
 
     local title = content:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
     title:SetPoint("TOPLEFT", 16, -16)
-    title:SetText("Languages")
+    title:SetText(L["Languages"])
 
     local subtitle = content:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
     subtitle:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -8)
     subtitle:SetPoint("RIGHT", content, "RIGHT", -32, 0)
     subtitle:SetJustifyH("LEFT")
-    subtitle:SetText("How fluently you speak each tongue, and the color it reads in. |cffffd200Drag the handle|r on a bar to set fluency; |cffffd200star|r a language to keep it near the top. The tongue you're speaking is always the first row. Which one that is, and your native dialect, are on |cffffd200IC Speech|r.")
+    subtitle:SetText(L["How fluently you speak each tongue, and the color it reads in. |cffffd200Drag the handle|r on a bar to set fluency; |cffffd200star|r a language to keep it near the top. The tongue you're speaking is always the first row. Which one that is, and your native dialect, are on |cffffd200IC Speech|r."])
     learnedPanel.pageInfo = Compat.Collapse(subtitle)
 
     -- The readout and the preview stay here as well as on the landing page:
@@ -2924,16 +2924,16 @@ local function BuildLearnedPanel()
     --
     -- The summary shares the header's line rather than taking another, so the
     -- block costs the language list as little height as possible.
-    local voiceLabel = sectionHeader(content, "Your voice", 32)
+    local voiceLabel = sectionHeader(content, L["Your voice"], 32)
     voiceLabel:SetPoint("TOPLEFT", subtitle, "BOTTOMLEFT", 0, -26)
 
     voiceText = content:CreateFontString(nil, "ARTWORK", "GameFontNormal")
     voiceText:SetPoint("LEFT", voiceLabel, "RIGHT", 10, 0)
     voiceText:SetJustifyH("LEFT")
 
-    infoFor(content, voiceText, "Drag a handle below to change "
+    infoFor(content, voiceText, L["Drag a handle below to change "
         .. "how much of a tongue comes through. Your accent is under "
-        .. "|cffffd200Accents|r.")
+        .. "|cffffd200Accents|r."])
 
     -- What is left on this line is the warning, not the instruction: being
     -- out of character means none of the dials below are reaching your chat,
@@ -2946,7 +2946,7 @@ local function BuildLearnedPanel()
 
     local previewLabel = content:CreateFontString(nil, "ARTWORK", "GameFontNormal")
     previewLabel:SetPoint("TOPLEFT", voiceHint, "BOTTOMLEFT", 0, -10)
-    previewLabel:SetText("Preview")
+    previewLabel:SetText(L["Preview"])
 
     previewInput = CreateFrame("EditBox", "TonguesOfAzerothPreviewInput", content, "InputBoxTemplate")
     previewInput:SetPoint("LEFT", previewLabel, "RIGHT", 12, 0)
@@ -2965,12 +2965,12 @@ local function BuildLearnedPanel()
     previewOutput:SetHeight(32)
     previewOutput:SetSpacing(2)
 
-    local langLabel = sectionHeader(content, "Your languages", 32)
+    local langLabel = sectionHeader(content, L["Your languages"], 32)
     langLabel:SetPoint("TOPLEFT", previewOutput, "BOTTOMLEFT", 0, -24)
 
-    local langInfo = infoFor(content, langLabel, "Fluency is how fully you speak "
+    local langInfo = infoFor(content, langLabel, L["Fluency is how fully you speak "
         .. "a tongue -- build it by hearing it, in the Language Trainer, or with "
-        .. "the buttons above. Decoding only works on text produced by Glyphic.")
+        .. "the buttons above. Decoding only works on text produced by Glyphic."])
 
     -- Bulk "Learn all" / "Reset all" buttons on the list header row, both gated
     -- behind a confirmation.
@@ -2985,20 +2985,20 @@ local function BuildLearnedPanel()
         return b
     end
 
-    local learnAllBtn = textButton(content, 84, "Learn all")
+    local learnAllBtn = textButton(content, 84, L["Learn all"])
     learnAllBtn:SetPoint("LEFT", langInfo, "RIGHT", 14, 0)
     learnAllBtn:SetScript("OnClick", function()
         Compat.ShowConfirm({
-            text = "Become fully fluent in ALL languages?\n\nThis instantly sets every language to 100% -- you'll speak and understand all of them perfectly.",
+            text = L["Become fully fluent in ALL languages?\n\nThis instantly sets every language to 100% -- you'll speak and understand all of them perfectly."],
             onAccept = function() if ns.MakeAllFluent then ns.MakeAllFluent() end end,
         })
     end)
 
-    local resetAllBtn = textButton(content, 84, "Reset all")
+    local resetAllBtn = textButton(content, 84, L["Reset all"])
     resetAllBtn:SetPoint("LEFT", learnAllBtn, "RIGHT", 8, 0)
     resetAllBtn:SetScript("OnClick", function()
         Compat.ShowConfirm({
-            text = "Reset ALL languages to 0%?\n\nThis wipes your fluency and every word you've unlocked across all tongues. This cannot be undone.",
+            text = L["Reset ALL languages to 0%?\n\nThis wipes your fluency and every word you've unlocked across all tongues. This cannot be undone."],
             onAccept = function() if ns.ResetAllFluency then ns.ResetAllFluency() end end,
         })
     end)
@@ -3080,8 +3080,8 @@ local function BuildLearnedPanel()
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:SetText(entry.name, 1, 1, 1)
             local on = ns.IsFavorite and ns.IsFavorite(entry.id)
-            GameTooltip:AddLine(on and "A favorite. Sorted to the top of this list and of the Speaking dropdown, and included when you cycle languages."
-                or "Favorite it to sort it to the top of this list and of the Speaking dropdown, and to cycle to it with the next/previous language keybinds.",
+            GameTooltip:AddLine(on and L["A favorite. Sorted to the top of this list and of the Speaking dropdown, and included when you cycle languages."]
+                or L["Favorite it to sort it to the top of this list and of the Speaking dropdown, and to cycle to it with the next/previous language keybinds."],
                 0.8, 0.8, 0.8, true)
             GameTooltip:Show()
         end)
@@ -3100,11 +3100,11 @@ local function BuildLearnedPanel()
 
         -- Reset (cross) + Make Fluent (check) icons, vertically centered.
         local resetBtn = iconButton(rowF, ICON_DISCARD,
-            "Reset " .. entry.name .. " to 0% (wipes fluency)", ROW_ICON)
+            string.format(L["Reset %s to 0%% (wipes fluency)"], entry.name), ROW_ICON)
         resetBtn:SetPoint("RIGHT", rowF, "RIGHT", -6, 0)
         resetBtn:SetScript("OnClick", function()
             Compat.ShowConfirm({
-                text = string.format("Reset \"%s\" to 0%%?\n\nThis wipes your fluency and any words you've unlocked for it.", entry.name),
+                text = string.format(L["Reset \"%s\" to 0%%?\n\nThis wipes your fluency and any words you've unlocked for it."], entry.name),
                 onAccept = function() if ns.ResetLanguageFluency then ns.ResetLanguageFluency(entry.id) end end,
             })
         end)
@@ -3151,8 +3151,8 @@ local function BuildLearnedPanel()
                 end,
             })
             if not opened and ns.Print then
-                ns.Print("No color picker on this client -- use |cffffff00/glyphic color "
-                    .. entry.id .. " <hex>|r instead.")
+                ns.Print(string.format(L["No color picker on this client -- use "
+                    .. "|cffffff00/glyphic color %s <hex>|r instead."], entry.id))
             end
             if ns.OnSettingsChanged then ns.OnSettingsChanged() end
         end)
@@ -3163,14 +3163,14 @@ local function BuildLearnedPanel()
             if ns.Colors then
                 local hex = ns.Colors.Hex(entry.id)
                 GameTooltip:AddLine("|cff" .. hex .. hex .. "|r"
-                    .. (ns.Colors.IsCustom(entry.id) and "  (custom)" or "  (default)"), 1, 1, 1)
+                    .. (ns.Colors.IsCustom(entry.id) and L["  (custom)"] or L["  (default)"]), 1, 1, 1)
             end
             if ns.Colors and ns.Colors.IsFixed and ns.Colors.IsFixed(entry.id) then
-                GameTooltip:AddLine("This one's colour is part of it. Earned, so it"
-                    .. " reads the same on everyone's screen.", 0.7, 0.7, 0.7, true)
+                GameTooltip:AddLine(L["This one's colour is part of it. Earned, so it"
+                    .. " reads the same on everyone's screen."], 0.7, 0.7, 0.7, true)
             else
-                GameTooltip:AddLine("|cffffffffClick|r  Pick a color", 1, 1, 1)
-                GameTooltip:AddLine("|cffffffffRight-click|r  Back to the default", 1, 1, 1)
+                GameTooltip:AddLine(L["|cffffffffClick|r  Pick a color"], 1, 1, 1)
+                GameTooltip:AddLine(L["|cffffffffRight-click|r  Back to the default"], 1, 1, 1)
             end
             GameTooltip:Show()
         end)
@@ -3178,17 +3178,17 @@ local function BuildLearnedPanel()
         learnedSwatches[entry.id] = swatch
 
         local fluentBtn = iconButton(rowF, ICON_ACCEPT,
-            "Make " .. entry.name .. " fully fluent (100%)", ROW_ICON)
+            string.format(L["Make %s fully fluent (100%%)"], entry.name), ROW_ICON)
         fluentBtn:SetPoint("RIGHT", resetBtn, "LEFT", -8, 0)
         swatch:SetPoint("RIGHT", fluentBtn, "LEFT", -8, 0)
         fluentBtn:SetScript("OnClick", function()
             local also = ""
             if dialects and #dialects > 0 then
-                also = "\n\nThis covers " .. table.concat(dialects, ", ")
-                    .. ", which share its words."
+                also = "\n\n" .. string.format(L["This covers %s, which share its words."],
+                    table.concat(dialects, ", "))
             end
             Compat.ShowConfirm({
-                text = string.format("Become fully fluent in \"%s\"?\n\nThis instantly sets your fluency to 100%% (you'll speak and understand it perfectly).%s", entry.name, also),
+                text = string.format(L["Become fully fluent in \"%s\"?\n\nThis instantly sets your fluency to 100%% (you'll speak and understand it perfectly).%s"], entry.name, also),
                 onAccept = function() if ns.MakeLanguageFluent then ns.MakeLanguageFluent(entry.id) end end,
             })
         end)
@@ -3299,10 +3299,10 @@ local function BuildLearnedPanel()
             litThumb(self, true)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:SetText(entry.name, 1, 1, 1)
-            GameTooltip:AddLine("Fluency: |cffffd200" .. fluencyPct(entry.id) .. "%|r", 1, 1, 1)
-            GameTooltip:AddLine("How much of this tongue you speak and understand.", 0.8, 0.8, 0.8, true)
+            GameTooltip:AddLine(string.format(L["Fluency: |cffffd200%d%%|r"], fluencyPct(entry.id)), 1, 1, 1)
+            GameTooltip:AddLine(L["How much of this tongue you speak and understand."], 0.8, 0.8, 0.8, true)
             GameTooltip:AddLine(" ")
-            GameTooltip:AddLine("|cffffffffDrag the handle|r  Set fluency", 1, 1, 1)
+            GameTooltip:AddLine(L["|cffffffffDrag the handle|r  Set fluency"], 1, 1, 1)
             GameTooltip:Show()
         end)
         bar:SetScript("OnLeave", function(self)
@@ -3332,23 +3332,23 @@ end
 --=========================================================================--
 function V.BuildImmersion()
     local panel = Compat.CreateOptionsPanel("GlyphicImmersionOptions")
-    panel.name = "Immersion"
+    panel.name = L["Immersion"]
     V.immersionPanel = panel
     local content = Compat.CreateScrollContent(panel, 560)
 
     local title = content:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
     title:SetPoint("TOPLEFT", 16, -16)
-    title:SetText("Immersion")
+    title:SetText(L["Immersion"])
 
     local subtitle = content:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
     subtitle:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -8)
     subtitle:SetPoint("RIGHT", content, "RIGHT", -24, 0)
     subtitle:SetJustifyH("LEFT")
-    subtitle:SetText("Stop understanding the game's own languages unless Glyphic "
-        .. "says you studied them. Everything here is off until you ask for it.")
+    subtitle:SetText(L["Stop understanding the game's own languages unless Glyphic "
+        .. "says you studied them. Everything here is off until you ask for it."])
     panel.pageInfo = Compat.Collapse(subtitle)
 
-    local header = sectionHeader(content, "Full immersion")
+    local header = sectionHeader(content, L["Full immersion"])
     header:SetPoint("TOPLEFT", subtitle, "BOTTOMLEFT", 0, -26)
 
     -- Says what you will see rather than what the switch does internally.
@@ -3360,8 +3360,8 @@ function V.BuildImmersion()
     -- broken, which is exactly what happened. Naming that here costs a
     -- sentence and saves the conclusion.
     immersionCheck = Compat.CheckRow(content,
-        "Remove in-game learned languages -- only use Glyphic for languages",
-        "Other players' speech in the game's own "
+        L["Remove in-game learned languages -- only use Glyphic for languages"],
+        L["Other players' speech in the game's own "
         .. "tongues stops arriving pre-translated: you read Common and your "
         .. "racial tongues only as well as your fluency on |cffffd200Languages|r says you do. "
         .. "Your own messages always come back to you as you typed them, so "
@@ -3369,7 +3369,7 @@ function V.BuildImmersion()
         .. "carry no language of their own, so they need the switch below. "
         .. "What you say still reaches players without Glyphic exactly as it "
         .. "does now. Applies to the channels picked under "
-        .. "|cffffd200Chat Channels|r.")
+        .. "|cffffd200Chat Channels|r."])
     Compat.PlaceRow(immersionCheck.row, header, content, 0, 8)
     immersionCheck:SetScript("OnClick", function(self)
         db().fullImmersion = self:GetChecked() and true or false
@@ -3387,27 +3387,27 @@ function V.BuildImmersion()
     -- finds a group, a summon or a portal, and somebody who ticked the switch
     -- above to make questing strange did not ask to be unable to do that.
     immersionChannelCheck = Compat.CheckRow(content,
-        "Also apply to General, Trade and custom channels",
-        "The game attaches no language to "
+        L["Also apply to General, Trade and custom channels"],
+        L["The game attaches no language to "
         .. "these channels, so everyone reads everyone there whatever their "
         .. "race. Tick this and they are read as your own faction's tongue "
         .. "instead -- the same one the people around you are speaking. "
         .. "Emotes are left alone either way, since an emote is narration "
         .. "rather than speech. Off by default, because Trade chat is how you "
         .. "find a group. The |cffffd200Mythic|r challenge turns it on and "
-        .. "holds it there.")
+        .. "holds it there."])
     Compat.PlaceRow(immersionChannelCheck.row, immersionCheck.row, content, 20)
     immersionChannelCheck:SetScript("OnClick", function(self)
         db().immersionChannels = self:GetChecked() and true or false
     end)
 
-    local npcHeader = sectionHeader(content, "NPCs and quests")
+    local npcHeader = sectionHeader(content, L["NPCs and quests"])
     npcHeader:SetPoint("TOPLEFT", immersionChannelCheck.row, "BOTTOMLEFT", -20, -26)
 
-    immersionNPCCheck = Compat.CheckRow(content, "Include all NPC text and speech",
-        "Anything an NPC says out loud -- boss "
+    immersionNPCCheck = Compat.CheckRow(content, L["Include all NPC text and speech"],
+        L["Anything an NPC says out loud -- boss "
         .. "callouts, emotes, yells and greetings -- in whatever tongue its race "
-        .. "would use, instead of arriving already translated for you.")
+        .. "would use, instead of arriving already translated for you."])
     Compat.PlaceRow(immersionNPCCheck.row, npcHeader, content, 0, 8)
     immersionNPCCheck:SetScript("OnClick", function(self)
         db().immersionNPCs = self:GetChecked() and true or false
@@ -3420,13 +3420,13 @@ function V.BuildImmersion()
     -- attached at all, so garbling one is Glyphic's own invention. Off even
     -- when everything above it is on, until it's asked for by name.
     immersionQuestCheck = Compat.CheckRow(content,
-        "Also garble quest text and dialogue windows",
-        "Quest offers and gossip windows -- the "
+        L["Also garble quest text and dialogue windows"],
+        L["Quest offers and gossip windows -- the "
         .. "story an NPC tells you. You can still accept a quest you can't read; "
         .. "the buttons are yours, not theirs. Quests you already had fall back "
         .. "to your own faction's tongue, since nothing can tell Glyphic who gave "
         .. "you one after the fact -- hand one in and the real tongue is "
-        .. "recorded. Needs |cffffd200Include all NPC text and speech|r above.")
+        .. "recorded. Needs |cffffd200Include all NPC text and speech|r above."])
     Compat.PlaceRow(immersionQuestCheck.row, immersionNPCCheck.row, content, 20)
     immersionQuestCheck:SetScript("OnClick", function(self)
         db().immersionQuests = self:GetChecked() and true or false
@@ -3440,13 +3440,13 @@ function V.BuildImmersion()
     -- difficulty setting. Something that changes how hard the game is to play
     -- should be something you went and asked for.
     CH.trackerCheck = Compat.CheckRow(content,
-        "Include your quest log and the objective tracker",
-        "The whole page: the titles down the side, "
+        L["Include your quest log and the objective tracker"],
+        L["The whole page: the titles down the side, "
         .. "the checklist under each one, and the tracker on your screen. This is "
         .. "the switch that says the written word is foreign too, so a quest off a "
         .. "notice board stops being readable with it. Zone headers stay in plain "
         .. "words -- those are the client sorting your log, not anything somebody "
-        .. "wrote. Turn it off and the story is still hidden but the log is yours.")
+        .. "wrote. Turn it off and the story is still hidden but the log is yours."])
     Compat.PlaceRow(CH.trackerCheck.row, immersionQuestCheck.row, content, 20)
     CH.trackerCheck:SetScript("OnClick", function(self)
         db().immersionTracker = self:GetChecked() and true or false
@@ -3454,11 +3454,11 @@ function V.BuildImmersion()
     end)
 
     CH.optionsCheck = Compat.CheckRow(content,
-        "Include the replies you click to answer an NPC",
-        "Off, and deliberately: it hides "
+        L["Include the replies you click to answer an NPC"],
+        L["Off, and deliberately: it hides "
         .. "|cffffd200I wish to train|r along with everything else, so you are "
         .. "navigating menus by shape. Bracing if you want it, and a trap if "
-        .. "it arrives without being asked for.")
+        .. "it arrives without being asked for."])
     Compat.PlaceRow(CH.optionsCheck.row, CH.trackerCheck.row, content)
     CH.optionsCheck:SetScript("OnClick", function(self)
         db().immersionGossipOptions = self:GetChecked() and true or false
@@ -3544,7 +3544,7 @@ end
 
 local function BuildAccentPanel()
     accentPanel = Compat.CreateOptionsPanel("TonguesOfAzerothAccentOptions")
-    accentPanel.name = "Accents"
+    accentPanel.name = L["Accents"]
     accentPanel.parent = mainPanel.name
 
     -- Scrollable so the channel grid + preview always fit the options window.
@@ -3553,13 +3553,13 @@ local function BuildAccentPanel()
 
     local title = content:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
     title:SetPoint("TOPLEFT", 16, -16)
-    title:SetText("Accents")
+    title:SetText(L["Accents"])
 
     local subtitle = content:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
     subtitle:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -8)
     subtitle:SetPoint("RIGHT", content, "RIGHT", -24, 0)
     subtitle:SetJustifyH("LEFT")
-    subtitle:SetText("Flavor your English with a spoken dialect, e.g. Dwarven \"I cannae do this, aye!\" or Troll \"da voodoo, mon.\"")
+    subtitle:SetText(L["Flavor your English with a spoken dialect, e.g. Dwarven \"I cannae do this, aye!\" or Troll \"da voodoo, mon.\""])
     accentPanel.pageInfo = Compat.Collapse(subtitle)
 
     -- No enable checkbox here any more: "None" in the list below is the off
@@ -3570,9 +3570,9 @@ local function BuildAccentPanel()
     hint:SetPoint("RIGHT", content, "RIGHT", -24, 0)
     hint:SetJustifyH("LEFT")
     if hint.SetWordWrap then hint:SetWordWrap(true) end
-    hint:SetText("Your accent layers onto whatever your fluency leaves in English, so the two stack instead of competing -- speak Orcish at 50% and the English half still sounds like you. Text in (parentheses) is always left as plain speech. Needs |cffffd200Speak in character|r on, and applies to the channels picked under |cffffd200Chat Channels|r.")
+    hint:SetText(L["Your accent layers onto whatever your fluency leaves in English, so the two stack instead of competing -- speak Orcish at 50% and the English half still sounds like you. Text in (parentheses) is always left as plain speech. Needs |cffffd200Speak in character|r on, and applies to the channels picked under |cffffd200Chat Channels|r."])
 
-    local accentLabel = sectionHeader(content, "Accent")
+    local accentLabel = sectionHeader(content, L["Accent"])
     accentLabel:SetPoint("TOPLEFT", hint, "BOTTOMLEFT", 0, -24)
     Compat.Tuck(content, hint, accentLabel)
 
@@ -3593,7 +3593,7 @@ local function BuildAccentPanel()
         refreshAccentPreview()
     end
 
-    accentSlider = Compat.CreateSlider(content, 0, 100, 1, "Strength", "0 - Subtle", "100 - Thick")
+    accentSlider = Compat.CreateSlider(content, 0, 100, 1, L["Strength"], L["0 - Subtle"], L["100 - Thick"])
     accentSlider:SetPoint("TOPLEFT", accentDropdown, "BOTTOMLEFT", 0, -34)
     accentSlider:SetWidth(320)
     accentValueText = accentSlider.valueText
@@ -3604,7 +3604,7 @@ local function BuildAccentPanel()
         refreshAccentPreview()
     end)
 
-    accentTailSlider = Compat.CreateSlider(content, 0, 100, 1, "Interjections", "0 - Off", "100 - Often")
+    accentTailSlider = Compat.CreateSlider(content, 0, 100, 1, L["Interjections"], L["0 - Off"], L["100 - Often"])
     accentTailSlider:SetPoint("TOPLEFT", accentSlider, "BOTTOMLEFT", 0, -34)
     accentTailSlider:SetWidth(320)
     accentTailValueText = accentTailSlider.valueText
@@ -3628,13 +3628,13 @@ local function BuildAccentPanel()
     -- the dial has nothing else to govern there. Saying so without naming it
     -- keeps the sentence true for someone who has earned it and gives nothing
     -- away to someone who has not.
-    tailHint:SetText("How often a line ends with a flourish like \", aye.\" Most accents "
+    tailHint:SetText(L["How often a line ends with a flourish like \", aye.\" Most accents "
         .. "also space them out, skip them on short lines and keep them off questions, "
-        .. "so they turn up less often in chat than in this preview.")
+        .. "so they turn up less often in chat than in this preview."])
     Compat.Tuck(content, tailHint, accentTailSlider.titleText)
 
-    accentEmotesCheck = Compat.CreateCheckbox(content, "Also apply accent to emotes (/e and inline *actions*)")
-    local whereHeader = sectionHeader(content, "Where it applies")
+    accentEmotesCheck = Compat.CreateCheckbox(content, L["Also apply accent to emotes (/e and inline *actions*)"])
+    local whereHeader = sectionHeader(content, L["Where it applies"])
     whereHeader:SetPoint("TOPLEFT", tailHint, "BOTTOMLEFT", 0, -26)
     accentEmotesCheck:SetPoint("TOPLEFT", whereHeader, "BOTTOMLEFT", 0, -8)
     accentEmotesCheck:SetScript("OnClick", function(self)
@@ -3650,10 +3650,10 @@ local function BuildAccentPanel()
     channelHint:SetPoint("RIGHT", content, "RIGHT", -24, 0)
     channelHint:SetJustifyH("LEFT")
     if channelHint.SetWordWrap then channelHint:SetWordWrap(true) end
-    channelHint:SetText("Your accent follows the same channels as your tongue -- pick them under |cffffd200Chat Channels|r.")
+    channelHint:SetText(L["Your accent follows the same channels as your tongue -- pick them under |cffffd200Chat Channels|r."])
     Compat.Tuck(content, channelHint, whereHeader)
 
-    local previewLabel = sectionHeader(content, "Preview (type to test)")
+    local previewLabel = sectionHeader(content, L["Preview (type to test)"])
     previewLabel:SetPoint("TOPLEFT", channelHint, "BOTTOMLEFT", 0, -24)
 
     accentPreviewInput = CreateFrame("EditBox", "TonguesOfAzerothAccentPreviewInput", content, "InputBoxTemplate")
@@ -3680,7 +3680,7 @@ end
 --=========================================================================--
 --  Custom Language builder
 --=========================================================================--
-local CUSTOM_SAMPLE = "Hello friend, well met on the road"
+local CUSTOM_SAMPLE = L["Hello friend, well met on the road"]
 local CUSTOM_DEFAULTS = {
     onsets = "k, th, v, sh, r, n, m, g, dr, gr",
     nuclei = "a, e, i, o, u, ae, ei",
@@ -3728,7 +3728,7 @@ local function customStatusMsg(text, isError)
 end
 
 local function customEditItems()
-    local items = { { text = "+ New language", value = "" } }
+    local items = { { text = L["+ New language"], value = "" } }
     local list = ns.GetCustomLanguages and ns.GetCustomLanguages() or {}
     for i = 1, #list do
         items[#items + 1] = { text = list[i].name, value = list[i].id }
@@ -3776,7 +3776,7 @@ local function RefreshCustom()
     if not customPanel then return end
     if customEditDropdown then
         customEditDropdown:SetItems(customEditItems())
-        local label = customEditingId and Language.GetLanguageName(customEditingId) or "+ New language"
+        local label = customEditingId and Language.GetLanguageName(customEditingId) or L["+ New language"]
         customEditDropdown:SetSelected(customEditingId or "", label)
     end
     refreshCustomPreview()
@@ -3791,24 +3791,24 @@ end
 
 local function BuildCustomPanel()
     customPanel = Compat.CreateOptionsPanel("TonguesOfAzerothCustomOptions")
-    customPanel.name = "Create Language"
+    customPanel.name = L["Create Language"]
     customPanel.parent = mainPanel.name
 
     local title = customPanel:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
     title:SetPoint("TOPLEFT", 16, -16)
-    title:SetText("Create a Language")
+    title:SetText(L["Create a Language"])
 
     local subtitle = customPanel:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
     subtitle:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -8)
     subtitle:SetPoint("RIGHT", customPanel, "RIGHT", -32, 0)
     subtitle:SetJustifyH("LEFT")
     if subtitle.SetWordWrap then subtitle:SetWordWrap(true) end
-    subtitle:SetText("Build a tongue from sounds. Words keep their length so it reads like a real language. Separate sounds with commas; use two commas (, ,) to allow \"no sound\".")
+    subtitle:SetText(L["Build a tongue from sounds. Words keep their length so it reads like a real language. Separate sounds with commas; use two commas (, ,) to allow \"no sound\"."])
     customPanel.pageInfo = Compat.Collapse(subtitle)
 
     local editLabel = customPanel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
     editLabel:SetPoint("TOPLEFT", subtitle, "BOTTOMLEFT", 0, -14)
-    editLabel:SetText("Edit")
+    editLabel:SetText(L["Edit"])
     customEditDropdown = Compat.CreateDropdown(customPanel, 220)
     customEditDropdown:SetPoint("TOPLEFT", editLabel, "BOTTOMLEFT", 0, -6)
     customEditDropdown:SetItems(customEditItems())
@@ -3819,7 +3819,7 @@ local function BuildCustomPanel()
 
     local nameLabel = customPanel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
     nameLabel:SetPoint("TOPLEFT", editLabel, "TOPLEFT", 250, 0)
-    nameLabel:SetText("Name")
+    nameLabel:SetText(L["Name"])
     customNameInput = CreateFrame("EditBox", "TonguesOfAzerothCustomName", customPanel, "InputBoxTemplate")
     customNameInput:SetPoint("TOPLEFT", nameLabel, "BOTTOMLEFT", 6, -6)
     customNameInput:SetSize(220, 20)
@@ -3843,15 +3843,15 @@ local function BuildCustomPanel()
     end
 
     local onsetLabel
-    customOnsetInput, onsetLabel = poolBox("TonguesOfAzerothCustomOnsets", "Starting sounds (onsets)", customEditDropdown, -20)
-    Compat.InfoButton(customPanel, "Separate sounds with commas. Use two commas "
+    customOnsetInput, onsetLabel = poolBox("TonguesOfAzerothCustomOnsets", L["Starting sounds (onsets)"], customEditDropdown, -20)
+    Compat.InfoButton(customPanel, L["Separate sounds with commas. Use two commas "
         .. "in a row (|cffffd200, ,|r) to allow \"no sound\" -- a word that may "
-        .. "start, or end, on a vowel. The vowel list can't be left empty.")
+        .. "start, or end, on a vowel. The vowel list can't be left empty."])
         :SetPoint("LEFT", onsetLabel, "RIGHT", 6, 0)
-    customNucleiInput = poolBox("TonguesOfAzerothCustomNuclei", "Vowel sounds (required)", customOnsetInput, -12)
-    customCodaInput   = poolBox("TonguesOfAzerothCustomCodas", "Ending sounds (codas)", customNucleiInput, -12)
+    customNucleiInput = poolBox("TonguesOfAzerothCustomNuclei", L["Vowel sounds (required)"], customOnsetInput, -12)
+    customCodaInput   = poolBox("TonguesOfAzerothCustomCodas", L["Ending sounds (codas)"], customNucleiInput, -12)
 
-    customApostSlider = Compat.CreateSlider(customPanel, 0, 30, 1, "Apostrophes", "0 - None", "30 - Lots")
+    customApostSlider = Compat.CreateSlider(customPanel, 0, 30, 1, L["Apostrophes"], L["0 - None"], L["30 - Lots"])
     customApostSlider:SetPoint("TOPLEFT", customCodaInput, "BOTTOMLEFT", -6, -28)
     customApostSlider:SetWidth(320)
     customApostText = customApostSlider.valueText
@@ -3861,7 +3861,7 @@ local function BuildCustomPanel()
         refreshCustomPreview()
     end)
 
-    local previewLabel = sectionHeader(customPanel, "Preview (type to test)", 32)
+    local previewLabel = sectionHeader(customPanel, L["Preview (type to test)"], 32)
     previewLabel:SetPoint("TOPLEFT", customApostSlider, "BOTTOMLEFT", 6, -28)
     customPreviewInput = CreateFrame("EditBox", "TonguesOfAzerothCustomPreviewInput", customPanel, "InputBoxTemplate")
     customPreviewInput:SetPoint("TOPLEFT", previewLabel, "BOTTOMLEFT", 6, -8)
@@ -3881,11 +3881,11 @@ local function BuildCustomPanel()
 
     local saveBtn = CreateFrame("Button", nil, customPanel)
     saveBtn:SetPoint("TOPLEFT", customPreviewOutput, "BOTTOMLEFT", 6, -14)
-    styleButton(saveBtn, "Save", 110)
+    styleButton(saveBtn, L["Save"], 110)
     saveBtn:SetScript("OnClick", function()
         local def = customFieldsToDef()
         if not def.name or def.name:gsub("%s", "") == "" then
-            customStatusMsg("Give your language a name first.", true)
+            customStatusMsg(L["Give your language a name first."], true)
             return
         end
         local ok, idOrErr = ns.SaveCustomLanguage(def)
@@ -3894,18 +3894,18 @@ local function BuildCustomPanel()
             if langDropdown then langDropdown:SetItems(langItems()) end
             if motherDropdown then motherDropdown:SetItems(motherItems()) end
             RefreshCustom()
-            customStatusMsg("Saved \"" .. def.name .. "\" -- it's in your language list now.", false)
+            customStatusMsg(string.format(L["Saved \"%s\" -- it's in your language list now."], def.name), false)
         else
-            customStatusMsg("Could not save: " .. tostring(idOrErr), true)
+            customStatusMsg(string.format(L["Could not save: %s"], tostring(idOrErr)), true)
         end
     end)
 
     local deleteBtn = CreateFrame("Button", nil, customPanel)
     deleteBtn:SetPoint("LEFT", saveBtn, "RIGHT", 8, 0)
-    styleButton(deleteBtn, "Delete", 110)
+    styleButton(deleteBtn, L["Delete"], 110)
     deleteBtn:SetScript("OnClick", function()
         if not customEditingId then
-            customStatusMsg("Pick a saved language to delete first.", true)
+            customStatusMsg(L["Pick a saved language to delete first."], true)
             return
         end
         local nm = Language.GetLanguageName(customEditingId)
@@ -3915,7 +3915,7 @@ local function BuildCustomPanel()
             if motherDropdown then motherDropdown:SetItems(motherItems()) end
             loadCustomIntoFields(nil)
             RefreshCustom()
-            customStatusMsg("Deleted \"" .. nm .. "\".", false)
+            customStatusMsg(string.format(L["Deleted \"%s\"."], nm), false)
         end
     end)
 
@@ -3924,7 +3924,7 @@ local function BuildCustomPanel()
     customStatus:SetText("")
 
     -- Share section: copy/paste code + direct in-game send.
-    local shareLabel = sectionHeader(customPanel, "Share", 32)
+    local shareLabel = sectionHeader(customPanel, L["Share"], 32)
     shareLabel:SetPoint("TOPLEFT", saveBtn, "BOTTOMLEFT", -6, -24)
 
     local shareHint = customPanel:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
@@ -3932,7 +3932,7 @@ local function BuildCustomPanel()
     shareHint:SetPoint("RIGHT", customPanel, "RIGHT", -32, 0)
     shareHint:SetJustifyH("LEFT")
     if shareHint.SetWordWrap then shareHint:SetWordWrap(true) end
-    shareHint:SetText("Copy the code to send via Discord, or paste one in and Import. \"Share to target\" sends it in-game to your target/group.")
+    shareHint:SetText(L["Copy the code to send via Discord, or paste one in and Import. \"Share to target\" sends it in-game to your target/group."])
     Compat.Tuck(customPanel, shareHint, shareLabel)
 
     customShareInput = CreateFrame("EditBox", "TonguesOfAzerothCustomShare", customPanel, "InputBoxTemplate")
@@ -3946,10 +3946,10 @@ local function BuildCustomPanel()
 
     local getCodeBtn = CreateFrame("Button", nil, customPanel)
     getCodeBtn:SetPoint("TOPLEFT", customShareInput, "BOTTOMLEFT", -6, -12)
-    styleButton(getCodeBtn, "Copy code", 110)
+    styleButton(getCodeBtn, L["Copy code"], 110)
     getCodeBtn:SetScript("OnClick", function()
         if not customEditingId then
-            customStatusMsg("Save your language first, then Copy code.", true)
+            customStatusMsg(L["Save your language first, then Copy code."], true)
             return
         end
         local code = ns.ExportCustomLanguage and ns.ExportCustomLanguage(customEditingId)
@@ -3957,19 +3957,19 @@ local function BuildCustomPanel()
             customShareInput:SetText(code)
             customShareInput:SetFocus()
             customShareInput:HighlightText()
-            customStatusMsg("Code ready -- press Ctrl+C to copy.", false)
+            customStatusMsg(L["Code ready -- press Ctrl+C to copy."], false)
         else
-            customStatusMsg("Could not build a share code.", true)
+            customStatusMsg(L["Could not build a share code."], true)
         end
     end)
 
     local importBtn = CreateFrame("Button", nil, customPanel)
     importBtn:SetPoint("LEFT", getCodeBtn, "RIGHT", 8, 0)
-    styleButton(importBtn, "Import", 110)
+    styleButton(importBtn, L["Import"], 110)
     importBtn:SetScript("OnClick", function()
         local code = customShareInput:GetText() or ""
         if code:gsub("%s", "") == "" then
-            customStatusMsg("Paste a share code into the box first.", true)
+            customStatusMsg(L["Paste a share code into the box first."], true)
             return
         end
         local ok, idOrErr = ns.ImportCustomLanguage(code)
@@ -3980,18 +3980,18 @@ local function BuildCustomPanel()
             if motherDropdown then motherDropdown:SetItems(motherItems()) end
             RefreshCustom()
             customShareInput:SetText("")
-            customStatusMsg("Imported \"" .. Language.GetLanguageName(idOrErr) .. "\".", false)
+            customStatusMsg(string.format(L["Imported \"%s\"."], Language.GetLanguageName(idOrErr)), false)
         else
-            customStatusMsg("Import failed: " .. tostring(idOrErr), true)
+            customStatusMsg(string.format(L["Import failed: %s"], tostring(idOrErr)), true)
         end
     end)
 
     local shareTargetBtn = CreateFrame("Button", nil, customPanel)
     shareTargetBtn:SetPoint("LEFT", importBtn, "RIGHT", 8, 0)
-    styleButton(shareTargetBtn, "Share to target", 130)
+    styleButton(shareTargetBtn, L["Share to target"], 130)
     shareTargetBtn:SetScript("OnClick", function()
         if not customEditingId then
-            customStatusMsg("Save your language first, then share it.", true)
+            customStatusMsg(L["Save your language first, then share it."], true)
             return
         end
         local target = (UnitExists and UnitExists("target") and UnitIsPlayer and UnitIsPlayer("target") and UnitName("target")) or nil
@@ -4047,10 +4047,10 @@ local function castFinishEdit(save)
     local ok, err = Casts.SetPhraseText(castSelectedKey, castEdit.orig, castEdit.typed)
     if ok then
         castEdit = nil
-        castStatusMsg("Saved.", false)
+        castStatusMsg(L["Saved."], false)
         return true
     end
-    castStatusMsg("Not saved: " .. tostring(err) .. ". Fix it, or discard it with Escape.", true)
+    castStatusMsg(string.format(L["Not saved: %s. Fix it, or discard it with Escape."], tostring(err)), true)
     return false
 end
 
@@ -4122,11 +4122,11 @@ local function castSpellItems()
     if recent and not emoteSet[recent] then emotes[#emotes + 1] = recent end
 
     if #configured > 0 then
-        items[#items + 1] = { text = "Configured", header = true }
+        items[#items + 1] = { text = L["Configured"], header = true }
         for _, key in ipairs(configured) do
             local label = Casts.DisplayName(key)
             if Casts.IsMuted(key) then
-                label = label .. " |cff808080(muted)|r"
+                label = label .. " |cff808080" .. L["(muted)"] .. "|r"
             end
             items[#items + 1] = { text = label, value = key }
         end
@@ -4142,7 +4142,7 @@ local function castSpellItems()
             end
         end
         if #yours > 0 then
-            items[#items + 1] = { text = "Your spells", header = true }
+            items[#items + 1] = { text = L["Your spells"], header = true }
             for _, entry in ipairs(yours) do
                 items[#items + 1] = { text = entry.name, value = entry.key }
             end
@@ -4156,16 +4156,16 @@ local function castSpellItems()
     for _, key in ipairs(emotes) do
         local label = Casts.DisplayName(key)
         if Casts.IsMuted(key) then
-            label = label .. " |cff808080(muted)|r"
+            label = label .. " |cff808080" .. L["(muted)"] .. "|r"
         end
         emoteItems[#emoteItems + 1] = { text = label, value = key }
     end
 
     if #items == 0 then
-        items[1] = { text = "|cff808080No spells yet|r", value = nil, header = true }
+        items[1] = { text = L["|cff808080No spells yet|r"], value = nil, header = true }
     end
     if #emoteItems == 0 then
-        emoteItems[1] = { text = "|cff808080No emotes yet|r", value = nil, header = true }
+        emoteItems[1] = { text = L["|cff808080No emotes yet|r"], value = nil, header = true }
     end
     return items, emoteItems
 end
@@ -4295,10 +4295,10 @@ local function castRow(index, parent)
     -- On every row, whoever wrote the line. Anything that can be added to this
     -- list can be taken back out of it; what that means differs by where the
     -- line came from, and Casts.RemovePhrase decides which.
-    row.remove = tinyButton("Remove", 64)
+    row.remove = tinyButton(L["Remove"], 64)
     row.remove:SetPoint("RIGHT", row.line1, "RIGHT", 0, 0)
 
-    row.action = tinyButton("Revert", 56)
+    row.action = tinyButton(L["Revert"], 56)
     row.action:SetPoint("RIGHT", row.remove, "LEFT", -6, 0)
     -- A fixed gutter rather than an anchor to whichever of the two is showing,
     -- so the words end in the same place on every row.
@@ -4329,7 +4329,7 @@ local function castRow(index, parent)
     -- like every other field that saves itself, so clicking away from it read as
     -- committing rather than as abandoning. Now clicking away does commit, and
     -- these two say out loud which of the two things a click will do.
-    row.discard = iconButton(row, ICON_DISCARD, "Discard this rewording (Escape)", 18)
+    row.discard = iconButton(row, ICON_DISCARD, L["Discard this rewording (Escape)"], 18)
     -- Anchored to the Revert slot even though Revert itself only appears on
     -- reworded rows. A hidden frame still has a position, so this resolves the
     -- same way on every row -- which is the point: these two land in one place
@@ -4337,7 +4337,7 @@ local function castRow(index, parent)
     row.discard:SetPoint("RIGHT", row.action, "LEFT", -6, 0)
     row.discard:Hide()
 
-    row.keep = iconButton(row, ICON_ACCEPT, "Keep this rewording (Enter)", 18)
+    row.keep = iconButton(row, ICON_ACCEPT, L["Keep this rewording (Enter)"], 18)
     row.keep:SetPoint("RIGHT", row.discard, "LEFT", -4, 0)
     row.keep:Hide()
 
@@ -4371,7 +4371,7 @@ local function castRow(index, parent)
     -- a sentence and will not fit beside a phrase.
     row.voiceLabel = row:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     row.voiceLabel:SetPoint("TOPLEFT", row, "TOPLEFT", 26, -ROW_LINE_H - 5)
-    row.voiceLabel:SetText("Says")
+    row.voiceLabel:SetText(L["Says"])
 
     -- The three controls sit at the right, not between the label and the line
     -- they act on. Two hundred pixels of button in front of the quote pushed it
@@ -4392,7 +4392,7 @@ local function castRow(index, parent)
     row.voiceClear:SetPoint("TOP", row.voiceLabel, "TOP", 0, 4)
     row.voiceClear:Hide()
 
-    row.voicePlay = tinyButton("Play", 40)
+    row.voicePlay = tinyButton(L["Play"], 40)
     row.voicePlay:ClearAllPoints()
     row.voicePlay:SetPoint("RIGHT", row.voiceClear, "LEFT", -6, 0)
 
@@ -4400,7 +4400,7 @@ local function castRow(index, parent)
     -- across dozens of characters, which is not something you pour into a menu:
     -- it wants a speaker to pick, a kind of line to narrow to, and a list to
     -- scroll. See Compat.ShowLineBrowser.
-    row.voiceBrowse = tinyButton("Browse voice lines", 118)
+    row.voiceBrowse = tinyButton(L["Browse voice lines"], 118)
     row.voiceBrowse:ClearAllPoints()
     row.voiceBrowse:SetPoint("RIGHT", row.voicePlay, "LEFT", -6, 0)
 
@@ -4476,12 +4476,12 @@ end
 function ns.OpenCastVoiceBrowser(onPick)
     local gv = ns.GameVoices
     if not (gv and gv.Search) then
-        castStatusMsg("No game voice lines are indexed.", true)
+        castStatusMsg(L["No game voice lines are indexed."], true)
         return
     end
     Compat.ShowLineBrowser{
-        title = "Voice lines from the game",
-        groupAll = "All speakers",
+        title = L["Voice lines from the game"],
+        groupAll = L["All speakers"],
         -- Opens on your own character's voice rather than on all
         -- ninety-three speakers. Most of the time the line you want is
         -- one your character already says, and starting from the whole
@@ -4493,7 +4493,7 @@ function ns.OpenCastVoiceBrowser(onPick)
         -- place the names do -- see tools/naming.ps1 -- so a speaker is
         -- filed by what it actually is rather than by a second guess
         -- made here.
-        categoryAll = "All speakers",
+        categoryAll = L["All speakers"],
         category = (gv.MyVoices and #gv.MyVoices() > 0) and gv.MINE or "",
         categories = function() return gv.Categories() end,
         groups = function(category, query)
@@ -4512,7 +4512,7 @@ function ns.OpenCastVoiceBrowser(onPick)
             end
             return out
         end,
-        kindAll = "Every kind",
+        kindAll = L["Every kind"],
         -- Families, with their groups indented underneath. Thirty-one
         -- headings in a flat list is more than anyone reads down.
         kinds = function(who) return gv.BrowseList(who) end,
@@ -4569,7 +4569,7 @@ local function RefreshCasts()
         if slider.valueText then slider.valueText:SetText(caption) end
     end
     local function seconds(value)
-        return value == 0 and "No pause" or (value .. " seconds")
+        return value == 0 and L["No pause"] or string.format(L["%d seconds"], value)
     end
     local cd = ns.CAST_DEFAULTS
     setSlider(castChanceSlider, c.chance or cd.chance, (c.chance or cd.chance) .. "%")
@@ -4613,7 +4613,7 @@ local function RefreshCasts()
         if castSelectedKey and not emoteActive then
             castSpellDropdown:SetSelected(castSelectedKey, Casts.DisplayName(castSelectedKey))
         else
-            castSpellDropdown:SetSelected(nil, "Pick a spell")
+            castSpellDropdown:SetSelected(nil, L["Pick a spell"])
         end
     end
     if emoteDrop then
@@ -4621,7 +4621,7 @@ local function RefreshCasts()
         if emoteActive then
             emoteDrop:SetSelected(castSelectedKey, Casts.DisplayName(castSelectedKey))
         else
-            emoteDrop:SetSelected(nil, "Pick an emote")
+            emoteDrop:SetSelected(nil, L["Pick an emote"])
         end
     end
     local muted = castSelectedKey and Casts.IsMuted(castSelectedKey) or false
@@ -4635,8 +4635,8 @@ local function RefreshCasts()
     end
     if castNewLabel then
         castNewLabel:SetText(castSelectedKey
-            and ("New phrase for " .. Casts.DisplayName(castSelectedKey))
-            or "New phrase")
+            and string.format(L["New phrase for %s"], Casts.DisplayName(castSelectedKey))
+            or L["New phrase"])
     end
 
     local editorTop = (emoteActive and emoteMute) or castMuteCheck
@@ -4724,18 +4724,18 @@ local function RefreshCasts()
                 local heard = (ns.Voice and ns.Voice.GameText
                     and ns.Voice.GameText(phrase.spoken)) or phrase.spoken
                 GameTooltip:AddLine(" ")
-                GameTooltip:AddLine("Pinned", 0.53, 0.8, 1)
-                GameTooltip:AddLine("Plays \"" .. heard
-                    .. "\" out loud, whatever the words above read as.", 0.8, 0.8, 0.8, true)
+                GameTooltip:AddLine(L["Pinned"], 0.53, 0.8, 1)
+                GameTooltip:AddLine(string.format(L["Plays \"%s\" out loud, whatever the words above read as."],
+                    heard), 0.8, 0.8, 0.8, true)
             end
             if phrase.edited then
                 GameTooltip:AddLine(" ")
-                GameTooltip:AddLine("Reworded by you", 1, 0.82, 0)
-                GameTooltip:AddLine("Ships as: " .. tostring(phrase.orig), 0.8, 0.8, 0.8, true)
-                GameTooltip:AddLine("Revert puts it back.", 0.6, 0.6, 0.6, true)
+                GameTooltip:AddLine(L["Reworded by you"], 1, 0.82, 0)
+                GameTooltip:AddLine(string.format(L["Ships as: %s"], tostring(phrase.orig)), 0.8, 0.8, 0.8, true)
+                GameTooltip:AddLine(L["Revert puts it back."], 0.6, 0.6, 0.6, true)
             end
             GameTooltip:AddLine(" ")
-            GameTooltip:AddLine("Click to reword this line. It keeps what you type; Escape puts it back.", 0.6, 0.6, 0.6, true)
+            GameTooltip:AddLine(L["Click to reword this line. It keeps what you type; Escape puts it back."], 0.6, 0.6, 0.6, true)
             GameTooltip:Show()
         end)
         row.line1:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -4758,16 +4758,16 @@ local function RefreshCasts()
         -- putting a +/- against.
         local function weightTip(self)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            GameTooltip:AddLine("How much this line is favoured", 1, 1, 1)
-            GameTooltip:AddLine("A weight, not a budget. The lines do not have "
+            GameTooltip:AddLine(L["How much this line is favoured"], 1, 1, 1)
+            GameTooltip:AddLine(L["A weight, not a budget. The lines do not have "
                 .. "to add up to anything, and changing one leaves the rest "
-                .. "where you set them.", 0.8, 0.8, 0.8, true)
+                .. "where you set them."], 0.8, 0.8, 0.8, true)
             if step == 0 then
-                GameTooltip:AddLine("At off this line is retired and never picked.",
+                GameTooltip:AddLine(L["At off this line is retired and never picked."],
                     1, 0.82, 0, true)
             elseif castWeightTotal > 0 then
                 GameTooltip:AddLine(string.format(
-                    "As the list stands, it comes up about %d%% of the time.",
+                    L["As the list stands, it comes up about %d%% of the time."],
                     math.floor(step / castWeightTotal * 100 + 0.5)), 0.6, 0.6, 0.6, true)
             end
             GameTooltip:Show()
@@ -4786,7 +4786,7 @@ local function RefreshCasts()
             local template = (castEdit and castEdit.orig == text and castEdit.typed) or phrase.text
             local rendered = Casts.Preview(template, key)
             if not rendered then
-                row.preview:SetText("|cffcc6666That won't fill in -- check the %tokens.|r")
+                row.preview:SetText(L["|cffcc6666That won't fill in -- check the %tokens.|r"])
                 return
             end
             local note = ""
@@ -4794,7 +4794,7 @@ local function RefreshCasts()
             -- recording plays -- so this is only worth mentioning on a line
             -- with no pin, where the quotes are all the line has.
             if not phrase.spoken and not template:find('"') then
-                note = "   |cff909090nothing in quotes, so nothing is said aloud|r"
+                note = "   |cff909090" .. L["nothing in quotes, so nothing is said aloud"] .. "|r"
             end
             row.preview:SetText("|cffb0b0b0" .. rendered .. "|r" .. note)
         end
@@ -4817,28 +4817,28 @@ local function RefreshCasts()
                 .. "|cff88ccff\"" .. (said or pinned) .. "\"|r")
             row.voiceClear:Show()
         else
-            row.spokenText:SetText("|cff808080nothing pinned -- this line goes out silent|r")
+            row.spokenText:SetText(L["|cff808080nothing pinned -- this line goes out silent|r"])
             row.voiceClear:Hide()
         end
 
         row.voiceClear:SetScript("OnClick", function()
             Casts.SetPhraseSpoken(key, text, nil)
-            castStatusMsg("Unpinned. That line goes out silent again.", false)
+            castStatusMsg(L["Unpinned. That line goes out silent again."], false)
             RefreshCasts()
         end)
 
         row.voicePlay:SetScript("OnClick", function()
             if not pinned then
-                castStatusMsg("Nothing is pinned to that line yet -- press Browse voice lines.", true)
+                castStatusMsg(L["Nothing is pinned to that line yet -- press Browse voice lines."], true)
             elseif not (Voice and Voice.Audition) then
-                castStatusMsg("The voice module isn't loaded.", true)
+                castStatusMsg(L["The voice module isn't loaded."], true)
             elseif Voice.Audition(pinned) then
-                castStatusMsg("Played \"" .. (said or pinned) .. "\".", false)
+                castStatusMsg(string.format(L["Played \"%s\"."], tostring(said or pinned)), false)
             else
                 -- The catalogue is built from one build of the game and the
                 -- player may be running another. Worth saying which of the two
                 -- went wrong, because only one of them is fixable from here.
-                castStatusMsg("Your client doesn't seem to carry that recording.", true)
+                castStatusMsg(L["Your client doesn't seem to carry that recording."], true)
             end
         end)
 
@@ -4847,9 +4847,9 @@ local function RefreshCasts()
                 local ok, err = Casts.SetPhraseSpoken(key, text,
                     ns.Voice and ns.Voice.GameRef(entry.id) or nil)
                 if ok then
-                    castStatusMsg("Now says \"" .. entry.text .. "\" out loud.", false)
+                    castStatusMsg(string.format(L["Now says \"%s\" out loud."], entry.text), false)
                 else
-                    castStatusMsg("Not set: " .. tostring(err) .. ".", true)
+                    castStatusMsg(string.format(L["Not set: %s."], tostring(err)), true)
                 end
                 RefreshCasts()
             end)
@@ -4912,7 +4912,7 @@ local function RefreshCasts()
         local function discard()
             castFinishEdit(false)
             row.input:ClearFocus()
-            castStatusMsg("Left as it was.", false)
+            castStatusMsg(L["Left as it was."], false)
             RefreshCasts()
         end
         row.input:SetScript("OnEnterPressed", keep)
@@ -4953,24 +4953,24 @@ local function RefreshCasts()
             -- which row it belongs to once it has your attention, and says what
             -- removing it costs -- those differ, and one of them is permanent.
             local quoted = phrase.text or text
-            if voiceOnly then quoted = said or "(no voice line yet)" end
+            if voiceOnly then quoted = said or L["(no voice line yet)"] end
             local consequence = phrase.user
-                and "You wrote this one, so it goes for good."
-                or "It can be brought back with Restore under the list."
+                and L["You wrote this one, so it goes for good."]
+                or L["It can be brought back with Restore under the list."]
             Compat.ShowConfirm({
                 text = string.format(
-                    "Remove this phrase?\n\n\"%s\"\n\n%s", quoted, consequence),
-                acceptText = "Remove",
-                cancelText = "Cancel",
+                    L["Remove this phrase?\n\n\"%s\"\n\n%s"], quoted, consequence),
+                acceptText = L["Remove"],
+                cancelText = L["Cancel"],
                 onAccept = function()
                     local ok, kind = Casts.RemovePhrase(key, text)
                     if castEdit and castEdit.orig == text then castEdit = nil end
                     if not ok then
-                        castStatusMsg("Couldn't remove that one.", true)
+                        castStatusMsg(L["Couldn't remove that one."], true)
                     elseif kind == "hidden" then
-                        castStatusMsg("Removed. Restore brings the pack's lines back.", false)
+                        castStatusMsg(L["Removed. Restore brings the pack's lines back."], false)
                     else
-                        castStatusMsg("Deleted that phrase.", false)
+                        castStatusMsg(L["Deleted that phrase."], false)
                     end
                     RefreshCasts()
                 end,
@@ -4985,7 +4985,7 @@ local function RefreshCasts()
             row.action:SetScript("OnClick", function()
                 Casts.ClearPhraseText(key, text)
                 if castEdit and castEdit.orig == text then castEdit = nil end
-                castStatusMsg("Back to the wording the pack ships.", false)
+                castStatusMsg(L["Back to the wording the pack ships."], false)
                 RefreshCasts()
             end)
         else
@@ -5007,7 +5007,7 @@ local function RefreshCasts()
                     or ((who and ("|cff909090" .. who .. "|r  ") or "")
                         .. "|cff88ccff" .. quote .. "|r"))
             else
-                row.text:SetText("|cff808080No voice line yet -- press Browse voice lines.|r")
+                row.text:SetText(L["|cff808080No voice line yet -- press Browse voice lines.|r"])
             end
             -- Nothing to reword: the words were never going to be seen.
             row.line1:SetScript("OnClick", nil)
@@ -5016,10 +5016,10 @@ local function RefreshCasts()
                 if pinned then
                     GameTooltip:AddLine("\"" .. (said or pinned) .. "\"", 0.53, 0.8, 1, true)
                 else
-                    GameTooltip:AddLine("No voice line yet", 1, 1, 1)
+                    GameTooltip:AddLine(L["No voice line yet"], 1, 1, 1)
                 end
-                GameTooltip:AddLine("On WoW: Forever a spell plays its voice line and "
-                    .. "posts nothing in chat: no addon can send an emote from a cast there.",
+                GameTooltip:AddLine(L["On WoW: Forever a spell plays its voice line and "
+                    .. "posts nothing in chat: no addon can send an emote from a cast there."],
                     0.8, 0.8, 0.8, true)
                 GameTooltip:Show()
             end)
@@ -5032,12 +5032,12 @@ local function RefreshCasts()
         castRows[i]:Hide()
     end
 
-    local kind = emoteActive and "emote" or "spell"
     if castEmptyNote then
         if #phrases == 0 then
             castEmptyNote:SetText(voiceOnly
-                and "No voice lines for this spell yet. Add one below."
-                or ("No phrases for this " .. kind .. " yet. Write one below."))
+                and L["No voice lines for this spell yet. Add one below."]
+                or (emoteActive and L["No phrases for this emote yet. Write one below."]
+                    or L["No phrases for this spell yet. Write one below."]))
             castEmptyNote:ClearAllPoints()
             castEmptyNote:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 4, -10)
             castEmptyNote:SetPoint("RIGHT", castContent, "RIGHT", -24, 0)
@@ -5054,9 +5054,15 @@ local function RefreshCasts()
     if castHiddenNote then
         local gone = castSelectedKey and Casts.HiddenCount(castSelectedKey) or 0
         if gone > 0 then
-            castHiddenNote.text:SetText(gone == 1
-                and ("One of this " .. kind .. "'s pack lines has been removed.")
-                or (gone .. " of this " .. kind .. "'s pack lines have been removed."))
+            local msg
+            if emoteActive then
+                msg = gone == 1 and L["One of this emote's pack lines has been removed."]
+                    or string.format(L["%d of this emote's pack lines have been removed."], gone)
+            else
+                msg = gone == 1 and L["One of this spell's pack lines has been removed."]
+                    or string.format(L["%d of this spell's pack lines have been removed."], gone)
+            end
+            castHiddenNote.text:SetText(msg)
             castHiddenNote:ClearAllPoints()
             castHiddenNote:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 4, -10)
             castHiddenNote:SetPoint("RIGHT", castContent, "RIGHT", -24, 0)
@@ -5084,7 +5090,7 @@ local function RefreshCasts()
     end
     if castPanel.addVoiceBtn then castPanel.addVoiceBtn:SetShown(voiceOnly) end
     if voiceOnly and castNewLabel and castSelectedKey then
-        castNewLabel:SetText("New voice line for " .. Casts.DisplayName(castSelectedKey))
+        castNewLabel:SetText(string.format(L["New voice line for %s"], Casts.DisplayName(castSelectedKey)))
     end
     if castStatus then
         castStatus:ClearAllPoints()
@@ -5120,7 +5126,7 @@ local function RefreshCasts()
         elseif phrases[1] then
             line = Casts.Preview(phrases[1].text, spellName)
         end
-        castPreviewText:SetText(line or "|cff808080Add a phrase to see how it will read.|r")
+        castPreviewText:SetText(line or L["|cff808080Add a phrase to see how it will read.|r"])
     end
 
     if castContent and castContent.SetContentHeight and castPanel._lastChild then
@@ -5151,28 +5157,28 @@ end
 -- Shared by the panel's Import button and by /glyphic profile import, so the
 -- warning and the wording cannot drift apart between the two routes.
 function ns.ConfirmProfileImport(parsed)
-    local from = parsed.char or "another character"
-    local when = (parsed.when and parsed.when ~= "") and (" on " .. parsed.when) or ""
+    local from = parsed.char or L["another character"]
+    local when = (parsed.when and parsed.when ~= "") and string.format(L[" on %s"], parsed.when) or ""
     local hasColors = type(parsed.colors) == "table"
 
-    local body = "Replace this character's Glyphic settings with the profile from |cffffff00"
-        .. from .. "|r" .. when .. "?\n\n"
-        .. "|cffff8080Everything currently set on this character is overwritten|r -- language, "
-        .. "fluency, accents, channels, audible phrases and any languages you invented."
+    local body = string.format(L["Replace this character's Glyphic settings with the profile "
+        .. "from |cffffff00%s|r%s?"], from, when) .. "\n\n"
+        .. L["|cffff8080Everything currently set on this character is overwritten|r -- language, "
+        .. "fluency, accents, channels, audible phrases and any languages you invented."]
     if hasColors then
-        body = body .. "\n\nThe account-wide colour palette is included, so this affects every character."
+        body = body .. "\n\n" .. L["The account-wide colour palette is included, so this affects every character."]
     end
-    body = body .. "\n\nThis cannot be undone."
+    body = body .. "\n\n" .. L["This cannot be undone."]
 
     Compat.ShowConfirm({
         text = body,
-        acceptText = "Replace",
-        cancelText = "Cancel",
+        acceptText = L["Replace"],
+        cancelText = L["Cancel"],
         onAccept = function()
             local applied, err = ns.Profile.Apply(parsed)
             if not applied then
-                profileStatusMsg("Import failed: " .. tostring(err), true)
-                ns.Print("|cffff0000Import failed:|r " .. tostring(err))
+                profileStatusMsg(string.format(L["Import failed: %s"], tostring(err)), true)
+                ns.Print(string.format(L["|cffff0000Import failed:|r %s"], tostring(err)))
                 return
             end
             -- A reload rather than a refresh. Settings are read by a dozen
@@ -5180,7 +5186,7 @@ function ns.ConfirmProfileImport(parsed)
             -- list, cast lookups), and chasing every one of them to invalidate
             -- correctly is a far bigger surface for a bug than simply starting
             -- again from the saved variables we just wrote.
-            ns.Print("Profile imported from |cffffff00" .. from .. "|r. Reloading the interface...")
+            ns.Print(string.format(L["Profile imported from |cffffff00%s|r. Reloading the interface..."], from))
             if ReloadUI then ReloadUI() end
         end,
     })
@@ -5190,7 +5196,7 @@ function ns.ShowProfileCode()
     if not profileOutput then return end
     local code, info = ns.Profile.Export()
     if not code then
-        profileStatusMsg("Could not build a code: " .. tostring(info), true)
+        profileStatusMsg(string.format(L["Could not build a code: %s"], tostring(info)), true)
         return
     end
     profileOutput:SetText(code)
@@ -5199,9 +5205,9 @@ function ns.ShowProfileCode()
     if info and info.skipped and info.skipped > 0 then
         -- Should be impossible. Said out loud anyway, because the alternative
         -- is a player restoring a backup and quietly finding something absent.
-        profileStatusMsg(info.skipped .. " setting(s) could not be saved into the code.", true)
+        profileStatusMsg(string.format(L["%d setting(s) could not be saved into the code."], info.skipped), true)
     else
-        profileStatusMsg("Code ready -- it is selected, so press Ctrl+C now.", false)
+        profileStatusMsg(L["Code ready -- it is selected, so press Ctrl+C now."], false)
     end
 end
 
@@ -5221,19 +5227,19 @@ function ns.ConfirmChallengeAbandon()
     local record = C and C.Record()
     if not record then return end
     Compat.ShowConfirm({
-        text = "Stop |cffffd200" .. record.name .. "|r at level "
-            .. tostring(record.level or "?") .. "?\n\n"
-            .. "|cffff8080This is permanent. The run ends here and cannot be "
+        text = string.format(L["Stop |cffffd200%s|r at level %s?"], record.name,
+                tostring(record.level or "?")) .. "\n\n"
+            .. L["|cffff8080This is permanent. The run ends here and cannot be "
             .. "resumed, restarted or undone|r -- not on this character, "
             .. "which has already spent the levels a run begins at.\n\n"
             .. "Your settings go back to what they were before it started, "
             .. "and you |cff80ff80keep every word you learned|r. You did "
-            .. "learn them.",
-        acceptText = "Stop the run",
-        cancelText = "Keep going",
+            .. "learn them."],
+        acceptText = L["Stop the run"],
+        cancelText = L["Keep going"],
         onAccept = function()
             C.Abandon()
-            ns.Print("Challenge stopped. Your settings are back as they were.")
+            ns.Print(L["Challenge stopped. Your settings are back as they were."])
             if ns.OnSettingsChanged then ns.OnSettingsChanged() end
         end,
     })
@@ -5311,10 +5317,13 @@ local function RefreshChallenge()
     -- of zeroes, which reads as a broken panel.
     if record then
         local lines = {
-            "Started " .. ((record.startedAt ~= "" and record.startedAt) or "recently")
-                .. " at level " .. tostring(record.startLevel or "?"),
-            "Now level |cffffff00" .. tostring(record.level or "?") .. "|r after |cffffff00"
-                .. record.quests .. "|r quest" .. (record.quests == 1 and "" or "s"),
+            string.format(L["Started %s at level %s"],
+                (record.startedAt ~= "" and record.startedAt) or L["recently"],
+                tostring(record.startLevel or "?")),
+            string.format(record.quests == 1
+                    and L["Now level |cffffff00%s|r after |cffffff00%d|r quest"]
+                    or L["Now level |cffffff00%s|r after |cffffff00%d|r quests"],
+                tostring(record.level or "?"), record.quests),
         }
         -- Mythic's own progress bar, in words rather than a bar. Both numbers,
         -- because they answer different questions and the first moves long
@@ -5324,13 +5333,12 @@ local function RefreshChallenge()
         -- feature that is not working rather than one that is working slowly.
         local progress, english = C.Intelligibility()
         if progress then
-            lines[#lines + 1] = "Local tongues |cffffff00"
-                .. math.floor(progress * 100 + 0.5) .. "%|r -- |cffffff00"
-                .. math.floor(english * 100 + 0.5)
-                .. "%|r of what you say now leaves as plain English"
+            lines[#lines + 1] = string.format(L["Local tongues |cffffff00%d%%|r -- |cffffff00%d%%|r "
+                .. "of what you say now leaves as plain English"],
+                math.floor(progress * 100 + 0.5), math.floor(english * 100 + 0.5))
         end
         if #record.tongues == 0 then
-            lines[#lines + 1] = "|cff808080No tongue has taught you anything yet.|r"
+            lines[#lines + 1] = L["|cff808080No tongue has taught you anything yet.|r"]
         else
             local parts = {}
             for i = 1, #record.tongues do
@@ -5363,7 +5371,7 @@ end
 
 local function BuildChallengePanel()
     CH.panel = Compat.CreateOptionsPanel("TonguesOfAzerothChallengeOptions")
-    CH.panel.name = "Challenges"
+    CH.panel.name = L["Challenges"]
     CH.panel.parent = mainPanel.name
     local panel = CH.panel
     local C = ns.Challenge
@@ -5379,19 +5387,19 @@ local function BuildChallengePanel()
 
     local title = content:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
     title:SetPoint("TOPLEFT", content, "TOPLEFT", 16, -16)
-    title:SetText("Challenges")
+    title:SetText(L["Challenges"])
 
     local subtitle = content:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
     subtitle:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -8)
     subtitle:SetPoint("RIGHT", content, "RIGHT", -32, 0)
     subtitle:SetJustifyH("LEFT")
     if subtitle.SetWordWrap then subtitle:SetWordWrap(true) end
-    subtitle:SetText("A fixed arrangement of settings, agreed to rather than "
+    subtitle:SetText(L["A fixed arrangement of settings, agreed to rather than "
         .. "tuned. While one is running the switches it uses stop being yours "
         .. "to change, so that two people who say they did this did the same "
         .. "thing. Nothing here is needed to use immersion normally -- the "
         .. "ordinary switches are on |cffffd200Settings > Immersion|r and work "
-        .. "on their own.")
+        .. "on their own."])
     panel.pageInfo = Compat.Collapse(subtitle)
 
     CH.panelStatus = content:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
@@ -5399,7 +5407,7 @@ local function BuildChallengePanel()
     CH.panelStatus:SetPoint("RIGHT", content, "RIGHT", -32, 0)
     CH.panelStatus:SetJustifyH("LEFT")
 
-    local nameLabel = sectionHeader(content, (def and def.name) or "Stranger", 32)
+    local nameLabel = sectionHeader(content, (def and def.name) or L["Stranger"], 32)
     nameLabel:SetPoint("TOPLEFT", CH.panelStatus, "BOTTOMLEFT", 0, -24)
 
     local blurb = content:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
@@ -5414,7 +5422,7 @@ local function BuildChallengePanel()
     -- paragraph per tier. Three stacked blurbs is three paragraphs of small
     -- grey text to read before the single decision they inform, and the two
     -- you did not pick stay on screen afterwards saying nothing.
-    local tierLabel = sectionHeader(content, "Difficulty", 32)
+    local tierLabel = sectionHeader(content, L["Difficulty"], 32)
     tierLabel:SetPoint("TOPLEFT", blurb, "BOTTOMLEFT", 0, -24)
 
     CH.tierDrop = Compat.CreateDropdown(content, 200)
@@ -5440,7 +5448,7 @@ local function BuildChallengePanel()
     if CH.tierBlurb.SetWordWrap then CH.tierBlurb:SetWordWrap(true) end
     Compat.Tuck(content, CH.tierBlurb, CH.tierDrop)
 
-    CH.reqHeader = sectionHeader(content, "Before you can start", 32)
+    CH.reqHeader = sectionHeader(content, L["Before you can start"], 32)
     CH.reqHeader:SetPoint("TOPLEFT", CH.tierBlurb, "BOTTOMLEFT", -2, -22)
 
     CH.reqs = {}
@@ -5455,12 +5463,12 @@ local function BuildChallengePanel()
     end
 
     CH.startBtn = CreateFrame("Button", nil, content)
-    styleButton(CH.startBtn, "Start", 130)
+    styleButton(CH.startBtn, L["Start"], 130)
     CH.startBtn:SetPoint("TOPLEFT", reqAnchor, "BOTTOMLEFT", -6, -16)
     CH.startBtn:SetScript("OnClick", function()
         local ok, why = C.CanStart(C.DEFAULT)
         if not ok then
-            ns.Print("|cffff0000Cannot start:|r " .. tostring(why))
+            ns.Print(string.format(L["|cffff0000Cannot start:|r %s"], tostring(why)))
             return
         end
         local tierDef = C.Difficulty(C.DEFAULT, CH.picked)
@@ -5470,28 +5478,28 @@ local function BuildChallengePanel()
         -- -- so it gets its own paragraph rather than a clause.
         local extra = ""
         if tierDef.settings and tierDef.settings.inCharacter then
-            extra = "\n\n|cffff8080You speak in character on every channel for "
+            extra = "\n\n" .. L["|cffff8080You speak in character on every channel for "
                 .. "the whole run and cannot switch it off|r, in a tongue "
                 .. "nobody else knows. Learning the languages you were born "
-                .. "speaking is what makes you readable again."
+                .. "speaking is what makes you readable again."]
         end
         Compat.ShowConfirm({
-            text = "Start |cffffd200" .. def.name .. "|r on |cffffff00"
-                .. tierDef.label .. "|r?\n\n"
-                .. "|cffff8080Every language this character has learned is "
+            text = string.format(L["Start |cffffd200%s|r on |cffffff00%s|r?"], def.name, tierDef.label)
+                .. "\n\n"
+                .. L["|cffff8080Every language this character has learned is "
                 .. "wiped|r, back to nothing.\n\n"
                 .. "Full immersion, NPC speech and quest text are switched on "
-                .. "and locked until you reach max level or abandon the run."
+                .. "and locked until you reach max level or abandon the run."]
                 .. extra,
-            acceptText = "Start",
-            cancelText = "Cancel",
+            acceptText = L["Start"],
+            cancelText = L["Cancel"],
             onAccept = function()
                 local started, err = C.Start(C.DEFAULT, CH.picked)
                 if not started then
-                    ns.Print("|cffff0000Cannot start:|r " .. tostring(err))
+                    ns.Print(string.format(L["|cffff0000Cannot start:|r %s"], tostring(err)))
                     return
                 end
-                ns.Print("|cffffd200" .. def.name .. "|r begins. Good luck.")
+                ns.Print(string.format(L["|cffffd200%s|r begins. Good luck."], def.name))
                 if ns.OnSettingsChanged then ns.OnSettingsChanged() end
             end,
         })
@@ -5501,13 +5509,13 @@ local function BuildChallengePanel()
     -- quest, and this is the only control on the panel that ends something
     -- permanently. The word should say that before the dialog has to.
     CH.abandonBtn = CreateFrame("Button", nil, content)
-    styleButton(CH.abandonBtn, "Stop the run", 130)
+    styleButton(CH.abandonBtn, L["Stop the run"], 130)
     CH.abandonBtn:SetPoint("TOPLEFT", CH.startBtn, "TOPLEFT")
     CH.abandonBtn:SetScript("OnClick", function()
         ns.ConfirmChallengeAbandon()
     end)
 
-    CH.recordHeader = sectionHeader(content, "Your run", 32)
+    CH.recordHeader = sectionHeader(content, L["Your run"], 32)
     CH.recordHeader:SetPoint("TOPLEFT", CH.startBtn, "BOTTOMLEFT", 6, -24)
 
     CH.recordText = content:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
@@ -5524,23 +5532,23 @@ end
 
 local function BuildProfilePanel()
     profilePanel = Compat.CreateOptionsPanel("TonguesOfAzerothProfileOptions")
-    profilePanel.name = "Profiles"
+    profilePanel.name = L["Profiles"]
     profilePanel.parent = mainPanel.name
 
     local title = profilePanel:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
     title:SetPoint("TOPLEFT", 16, -16)
-    title:SetText("Profiles")
+    title:SetText(L["Profiles"])
 
     local subtitle = profilePanel:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
     subtitle:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -8)
     subtitle:SetPoint("RIGHT", profilePanel, "RIGHT", -32, 0)
     subtitle:SetJustifyH("LEFT")
     if subtitle.SetWordWrap then subtitle:SetWordWrap(true) end
-    subtitle:SetText("Copy this character's whole setup into a code you can paste onto another character, another realm, or another install. Useful before a beta ends, or to set up an alt in one step.")
+    subtitle:SetText(L["Copy this character's whole setup into a code you can paste onto another character, another realm, or another install. Useful before a beta ends, or to set up an alt in one step."])
     profilePanel.pageInfo = Compat.Collapse(subtitle)
 
     -- Export
-    local outLabel = sectionHeader(profilePanel, "Save a copy", 32)
+    local outLabel = sectionHeader(profilePanel, L["Save a copy"], 32)
     outLabel:SetPoint("TOPLEFT", subtitle, "BOTTOMLEFT", 0, -24)
 
     local outHint = profilePanel:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
@@ -5548,7 +5556,7 @@ local function BuildProfilePanel()
     outHint:SetPoint("RIGHT", profilePanel, "RIGHT", -32, 0)
     outHint:SetJustifyH("LEFT")
     if outHint.SetWordWrap then outHint:SetWordWrap(true) end
-    outHint:SetText("Includes your language, fluency, accents, channels, audible phrases, invented languages and the shared colour palette. Keep the code somewhere outside the game.")
+    outHint:SetText(L["Includes your language, fluency, accents, channels, audible phrases, invented languages and the shared colour palette. Keep the code somewhere outside the game."])
     Compat.Tuck(profilePanel, outHint, outLabel)
 
     profileOutput = CreateFrame("EditBox", "TonguesOfAzerothProfileOut", profilePanel, "InputBoxTemplate")
@@ -5566,11 +5574,11 @@ local function BuildProfilePanel()
 
     local makeBtn = CreateFrame("Button", nil, profilePanel)
     makeBtn:SetPoint("TOPLEFT", profileOutput, "BOTTOMLEFT", -6, -12)
-    styleButton(makeBtn, "Create code", 120)
+    styleButton(makeBtn, L["Create code"], 120)
     makeBtn:SetScript("OnClick", ns.ShowProfileCode)
 
     -- Import
-    local inLabel = sectionHeader(profilePanel, "Restore a copy", 32)
+    local inLabel = sectionHeader(profilePanel, L["Restore a copy"], 32)
     inLabel:SetPoint("TOPLEFT", makeBtn, "BOTTOMLEFT", 6, -26)
 
     local inHint = profilePanel:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
@@ -5578,7 +5586,7 @@ local function BuildProfilePanel()
     inHint:SetPoint("RIGHT", profilePanel, "RIGHT", -32, 0)
     inHint:SetJustifyH("LEFT")
     if inHint.SetWordWrap then inHint:SetWordWrap(true) end
-    inHint:SetText("Paste a code and press Import. This replaces everything on this character, so you will be asked to confirm first.")
+    inHint:SetText(L["Paste a code and press Import. This replaces everything on this character, so you will be asked to confirm first."])
     Compat.Tuck(profilePanel, inHint, inLabel)
 
     profileInput = CreateFrame("EditBox", "TonguesOfAzerothProfileIn", profilePanel, "InputBoxTemplate")
@@ -5590,11 +5598,11 @@ local function BuildProfilePanel()
 
     local importBtn = CreateFrame("Button", nil, profilePanel)
     importBtn:SetPoint("TOPLEFT", profileInput, "BOTTOMLEFT", -6, -12)
-    styleButton(importBtn, "Import", 120)
+    styleButton(importBtn, L["Import"], 120)
     importBtn:SetScript("OnClick", function()
         local code = profileInput:GetText() or ""
         if code:gsub("%s", "") == "" then
-            profileStatusMsg("Paste a profile code into the box first.", true)
+            profileStatusMsg(L["Paste a profile code into the box first."], true)
             return
         end
         -- Parsed before the confirmation, never after: the player is told who
@@ -5618,7 +5626,7 @@ end
 
 local function BuildCastPanel()
     castPanel = Compat.CreateOptionsPanel("TonguesOfAzerothCastOptions")
-    castPanel.name = "Audible Phrases"
+    castPanel.name = L["Audible Phrases"]
     castPanel.parent = mainPanel.name
 
     local content = Compat.CreateScrollContent(castPanel, 900)
@@ -5626,14 +5634,14 @@ local function BuildCastPanel()
 
     local title = content:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
     title:SetPoint("TOPLEFT", 16, -16)
-    title:SetText("Audible Phrases")
+    title:SetText(L["Audible Phrases"])
 
     local subtitle = content:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
     subtitle:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -8)
     subtitle:SetPoint("RIGHT", content, "RIGHT", -24, 0)
     subtitle:SetJustifyH("LEFT")
     if subtitle.SetWordWrap then subtitle:SetWordWrap(true) end
-    subtitle:SetText("Speak a line of your own when a spell lands or you emote -- Corvin roars \"Nuk'luk!\" -- in whatever tongue you're currently speaking. Words in \"quotes\" are spoken aloud and get translated; the rest is narration and stays in English. A phrase goes out as an emote, so it is only translated while |cffffd200Emote|r is ticked under |cffffd200Chat Channels|r.")
+    subtitle:SetText(L["Speak a line of your own when a spell lands or you emote -- Corvin roars \"Nuk'luk!\" -- in whatever tongue you're currently speaking. Words in \"quotes\" are spoken aloud and get translated; the rest is narration and stays in English. A phrase goes out as an emote, so it is only translated while |cffffd200Emote|r is ticked under |cffffd200Chat Channels|r."])
     castPanel.pageInfo = Compat.Collapse(subtitle)
 
     local limits = content:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
@@ -5642,27 +5650,27 @@ local function BuildCastPanel()
     limits:SetJustifyH("LEFT")
     if limits.SetWordWrap then limits:SetWordWrap(true) end
     if Compat.IsForever() then
-        limits:SetText("|cffffd200Heads-up:|r on WoW: Forever a spell's phrase is a voice line and nothing else. Forever only lets an addon post an emote when you press a key, which a spell going off is not -- so a spell plays the line you pick, and nothing appears in chat. Other Glyphic players hear it only while they are grouped with you and can see you. Emote phrases still go out as text, because they ride on the emote you typed.")
+        limits:SetText(L["|cffffd200Heads-up:|r on WoW: Forever a spell's phrase is a voice line and nothing else. Forever only lets an addon post an emote when you press a key, which a spell going off is not -- so a spell plays the line you pick, and nothing appears in chat. Other Glyphic players hear it only while they are grouped with you and can see you. Emote phrases still go out as text, because they ride on the emote you typed."])
     else
-        limits:SetText("|cffffd200Heads-up:|r lines go out as emotes. /say and /yell need a real keypress, so no addon can send them from a cast -- and during raid encounters, Mythic+ and rated PvP Blizzard blocks addon chat entirely, where the line is shown to you alone instead.")
+        limits:SetText(L["|cffffd200Heads-up:|r lines go out as emotes. /say and /yell need a real keypress, so no addon can send them from a cast -- and during raid encounters, Mythic+ and rated PvP Blizzard blocks addon chat entirely, where the line is shown to you alone instead."])
     end
 
     --  Spells --------------------------------------------------------------
     -- Three sections -- Spells, Emotes, Hearing other players -- each under a
     -- divider. The phrase editor is shared and opens beneath whichever of the
     -- first two owns the selection; RefreshCasts moves the sections around it.
-    local spellsHeader = sectionHeader(content, "Spells")
+    local spellsHeader = sectionHeader(content, L["Spells"])
     spellsHeader:SetPoint("TOPLEFT", limits, "BOTTOMLEFT", 0, -24)
     Compat.Tuck(content, limits, spellsHeader)
 
-    castEnableCheck = Compat.CreateCheckbox(content, "Speak a phrase when I cast something")
+    castEnableCheck = Compat.CreateCheckbox(content, L["Speak a phrase when I cast something"])
     castEnableCheck:SetPoint("TOPLEFT", spellsHeader, "BOTTOMLEFT", 0, -8)
     castEnableCheck:SetScript("OnClick", function(self)
         castDB().enabled = self:GetChecked() and true or false
         RefreshCasts()
     end)
 
-    castPetCheck = Compat.CreateCheckbox(content, "Also speak for my pet's abilities")
+    castPetCheck = Compat.CreateCheckbox(content, L["Also speak for my pet's abilities"])
     castPetCheck:SetPoint("TOPLEFT", castEnableCheck, "BOTTOMLEFT", 0, -6)
     castPetCheck:SetScript("OnClick", function(self)
         castDB().pets = self:GetChecked() and true or false
@@ -5672,7 +5680,7 @@ local function BuildCastPanel()
     -- what a spell says before you tune how often it says it. RefreshCasts
     -- hangs these under the phrase editor, or under the picker when the
     -- editor is open on an emote instead.
-    castChanceSlider = Compat.CreateSlider(content, 0, 100, 5, "How often", "0 - Never", "100 - Every cast")
+    castChanceSlider = Compat.CreateSlider(content, 0, 100, 5, L["How often"], L["0 - Never"], L["100 - Every cast"])
     castChanceSlider:SetWidth(320)
     castChanceSlider:SetScript("OnValueChanged", function(self, value)
         value = math.floor(value / 5 + 0.5) * 5
@@ -5680,22 +5688,22 @@ local function BuildCastPanel()
         self.valueText:SetText(value .. "%")
     end)
 
-    castGapSlider = Compat.CreateSlider(content, 0, 120, 5, "Quiet time after a line", "0s", "2 min")
+    castGapSlider = Compat.CreateSlider(content, 0, 120, 5, L["Quiet time after a line"], "0s", L["2 min"])
     castGapSlider:SetPoint("TOPLEFT", castChanceSlider, "BOTTOMLEFT", 0, -40)
     castGapSlider:SetWidth(320)
     castGapSlider:SetScript("OnValueChanged", function(self, value)
         value = math.floor(value / 5 + 0.5) * 5
         castDB().gap = value
-        self.valueText:SetText(value == 0 and "No pause" or (value .. " seconds"))
+        self.valueText:SetText(value == 0 and L["No pause"] or string.format(L["%d seconds"], value))
     end)
 
-    castSpellGapSlider = Compat.CreateSlider(content, 0, 300, 15, "...and for the same spell", "0s", "5 min")
+    castSpellGapSlider = Compat.CreateSlider(content, 0, 300, 15, L["...and for the same spell"], "0s", L["5 min"])
     castSpellGapSlider:SetPoint("TOPLEFT", castGapSlider, "BOTTOMLEFT", 0, -40)
     castSpellGapSlider:SetWidth(320)
     castSpellGapSlider:SetScript("OnValueChanged", function(self, value)
         value = math.floor(value / 15 + 0.5) * 15
         castDB().spellGap = value
-        self.valueText:SetText(value == 0 and "No pause" or (value .. " seconds"))
+        self.valueText:SetText(value == 0 and L["No pause"] or string.format(L["%d seconds"], value))
     end)
 
     local throttleHint = content:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
@@ -5703,11 +5711,11 @@ local function BuildCastPanel()
     throttleHint:SetPoint("RIGHT", content, "RIGHT", -24, 0)
     throttleHint:SetJustifyH("LEFT")
     if throttleHint.SetWordWrap then throttleHint:SetWordWrap(true) end
-    throttleHint:SetText("The two pauses are what keep a spammable spell from turning your emotes into a wall of text. A cast that rolls a phrase while either pause is running simply stays quiet.")
+    throttleHint:SetText(L["The two pauses are what keep a spammable spell from turning your emotes into a wall of text. A cast that rolls a phrase while either pause is running simply stays quiet."])
     Compat.Tuck(content, throttleHint, castGapSlider.titleText)
 
     --  The spell being edited --------------------------------------------
-    castFilterSpellbookCheck = Compat.CreateCheckbox(content, "Only show spells I can cast")
+    castFilterSpellbookCheck = Compat.CreateCheckbox(content, L["Only show spells I can cast"])
     castFilterSpellbookCheck:SetPoint("TOPLEFT", castPetCheck, "BOTTOMLEFT", 0, -10)
     castChanceSlider:SetPoint("TOPLEFT", castStatus or castMuteCheck or castFilterSpellbookCheck,
         "BOTTOMLEFT", 4, -34)
@@ -5745,7 +5753,7 @@ local function BuildCastPanel()
         if not key then
             key = Casts.Key(typed)
             if not key then
-                castStatusMsg("Type a spell's name first.", true)
+                castStatusMsg(L["Type a spell's name first."], true)
                 return
             end
             Casts.NoteSpellName((typed:gsub("^%s+", ""):gsub("%s+$", "")))
@@ -5754,16 +5762,18 @@ local function BuildCastPanel()
         castSelectedKey = key
         addSpellInput:SetText("")
         addSpellInput:ClearFocus()
-        castStatusMsg("Editing " .. Casts.DisplayName(key) .. " -- add a phrase below.", false)
+        castStatusMsg(string.format(L["Editing %s -- add a phrase below."], Casts.DisplayName(key)), false)
         RefreshCasts()
     end
     addSpellInput:SetScript("OnEnterPressed", pickTypedSpell)
 
     local addSpellHint = content:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
     addSpellHint:SetPoint("TOPLEFT", addSpellInput, "BOTTOMLEFT", 0, -3)
-    addSpellHint:SetText("or type a spell name and press Enter")
+    addSpellHint:SetPoint("TOPRIGHT", addSpellInput, "BOTTOMRIGHT", 0, -3)
+    addSpellHint:SetJustifyH("LEFT")
+    addSpellHint:SetText(L["or type a spell name and press Enter"])
 
-    castMuteCheck = Compat.CreateCheckbox(content, "Never speak for this spell")
+    castMuteCheck = Compat.CreateCheckbox(content, L["Never speak for this spell"])
     castMuteCheck:SetPoint("TOPLEFT", castSpellDropdown, "BOTTOMLEFT", 0, -10)
     castMuteCheck:SetScript("OnClick", function(self)
         if not castSelectedKey then return end
@@ -5778,13 +5788,13 @@ local function BuildCastPanel()
     castWeightHeader:SetPoint("RIGHT", content, "RIGHT", -24, 0)
     castWeightHeader:SetJustifyH("LEFT")
     if castWeightHeader.SetWordWrap then castWeightHeader:SetWordWrap(true) end
-    castWeightHeader:SetText("The |cffffd200%|r on each line is how much it is favoured, not a share of a hundred -- two lines at 100% are a coin toss. Nudge it with |cffffd200-|r and |cffffd200+|r; take a line down to |cffffd200off|r to keep it in the list but never say it. |cffffd200Remove|r takes it out of the list altogether.")
-    Compat.Tuck(content, castWeightHeader, nil, "What the % means")
+    castWeightHeader:SetText(L["The |cffffd200%|r on each line is how much it is favoured, not a share of a hundred -- two lines at 100% are a coin toss. Nudge it with |cffffd200-|r and |cffffd200+|r; take a line down to |cffffd200off|r to keep it in the list but never say it. |cffffd200Remove|r takes it out of the list altogether."])
+    Compat.Tuck(content, castWeightHeader, nil, L["What the % means"])
 
     castEmptyNote = content:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
     castEmptyNote:SetJustifyH("LEFT")
     if castEmptyNote.SetWordWrap then castEmptyNote:SetWordWrap(true) end
-    castEmptyNote:SetText("No phrases for this spell yet. Write one below.")
+    castEmptyNote:SetText(L["No phrases for this spell yet. Write one below."])
     castEmptyNote:Hide()
 
     -- Shown under the list once something has been removed from this spell.
@@ -5797,12 +5807,12 @@ local function BuildCastPanel()
     castHiddenNote.text:SetJustifyH("LEFT")
 
     castHiddenNote.restore = CreateFrame("Button", nil, castHiddenNote)
-    Compat.PanelButton(castHiddenNote.restore, "Restore", 76, 18, "GameFontNormalSmall")
+    Compat.PanelButton(castHiddenNote.restore, L["Restore"], 76, 18, "GameFontNormalSmall")
     castHiddenNote.restore:SetPoint("LEFT", castHiddenNote.text, "RIGHT", 10, 0)
     castHiddenNote.restore:SetScript("OnClick", function()
         local n = Casts.RestoreHidden(castSelectedKey)
-        castStatusMsg(n == 1 and "Put that line back."
-            or ("Put " .. n .. " lines back."), false)
+        castStatusMsg(n == 1 and L["Put that line back."]
+            or string.format(L["Put %d lines back."], n), false)
         RefreshCasts()
     end)
     castHiddenNote:Hide()
@@ -5813,7 +5823,7 @@ local function BuildCastPanel()
 
     castNewLabel = castAddRow:CreateFontString(nil, "ARTWORK", "GameFontNormal")
     castNewLabel:SetPoint("TOPLEFT", castAddRow, "TOPLEFT", 0, 0)
-    castNewLabel:SetText("New phrase")
+    castNewLabel:SetText(L["New phrase"])
 
     -- The Add button hangs off the input's right, so the input has to leave room
     -- for it instead of claiming a fixed width. At 440 the pair wanted 526 inside
@@ -5831,23 +5841,23 @@ local function BuildCastPanel()
 
     local function addTypedPhrase()
         if not castSelectedKey then
-            castStatusMsg("Pick a spell or an emote first.", true)
+            castStatusMsg(L["Pick a spell or an emote first."], true)
             return
         end
         local text = castNewInput:GetText() or ""
         local ok, err = Casts.AddPhrase(castSelectedKey, text)
         if ok then
             castNewInput:SetText("")
-            castStatusMsg("Added.", false)
+            castStatusMsg(L["Added."], false)
         else
-            castStatusMsg("Not added: " .. tostring(err) .. ".", true)
+            castStatusMsg(string.format(L["Not added: %s."], tostring(err)), true)
         end
         RefreshCasts()
     end
     castNewInput:SetScript("OnEnterPressed", addTypedPhrase)
 
     local addBtn = CreateFrame("Button", nil, castAddRow)
-    Compat.PanelButton(addBtn, "Add", ADD_BTN_W, 22)
+    Compat.PanelButton(addBtn, L["Add"], ADD_BTN_W, 22)
     addBtn:SetPoint("LEFT", castNewInput, "RIGHT", 10, 0)
     addBtn:SetScript("OnClick", addTypedPhrase)
     castPanel.addBtn = addBtn
@@ -5858,12 +5868,12 @@ local function BuildCastPanel()
     -- so it reads sensibly if the same profile is opened on a client that
     -- does send the text.
     local addVoiceBtn = CreateFrame("Button", nil, castAddRow)
-    Compat.PanelButton(addVoiceBtn, "Add a voice line", 140, 22)
+    Compat.PanelButton(addVoiceBtn, L["Add a voice line"], 140, 22)
     addVoiceBtn:SetPoint("TOPLEFT", castNewLabel, "BOTTOMLEFT", 0, -6)
     addVoiceBtn:SetScript("OnClick", function()
         local key = castSelectedKey
         if not key then
-            castStatusMsg("Pick a spell first.", true)
+            castStatusMsg(L["Pick a spell first."], true)
             return
         end
         ns.OpenCastVoiceBrowser(function(entry)
@@ -5873,9 +5883,9 @@ local function BuildCastPanel()
             local ok, err = Casts.SetPhraseSpoken(key, text,
                 ns.Voice and ns.Voice.GameRef(entry.id) or nil)
             if ok then
-                castStatusMsg("Added \"" .. said .. "\".", false)
+                castStatusMsg(string.format(L["Added \"%s\"."], said), false)
             else
-                castStatusMsg("Not added: " .. tostring(err) .. ".", true)
+                castStatusMsg(string.format(L["Not added: %s."], tostring(err)), true)
             end
             RefreshCasts()
         end)
@@ -5893,17 +5903,16 @@ local function BuildCastPanel()
         for _, entry in ipairs(Casts and Casts.TOKEN_HELP or {}) do
             parts[#parts + 1] = entry.token .. " = " .. entry.desc
         end
-        tokenHint:SetText("A phrase continues the sentence \"" ..
-            (UnitName("player") or "You") .. " ...\", so start with a verb.\n\n" ..
-            table.concat(parts, "\n"))
+        tokenHint:SetText(string.format(L["A phrase continues the sentence \"%s ...\", so start with a verb."],
+            UnitName("player") or L["You"]) .. "\n\n" .. table.concat(parts, "\n"))
     end
-    Compat.Tuck(content, tokenHint, nil, "Writing a phrase")
+    Compat.Tuck(content, tokenHint, nil, L["Writing a phrase"])
 
     castPanel.tokenHint = tokenHint
 
     local previewLabel = content:CreateFontString(nil, "ARTWORK", "GameFontNormal")
     previewLabel:SetPoint("TOPLEFT", tokenHint, "BOTTOMLEFT", -6, -14)
-    previewLabel:SetText("Preview")
+    previewLabel:SetText(L["Preview"])
     castPanel.previewLabel = previewLabel
 
     castPreviewText = content:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
@@ -5933,11 +5942,11 @@ local function BuildCastPanel()
     --
     -- Everything here is kept on castPanel rather than in file locals: UI.lua's
     -- main chunk is at Lua's 200-local ceiling. Positioned by RefreshCasts.
-    local emoteHeader = sectionHeader(content, "Emotes")
+    local emoteHeader = sectionHeader(content, L["Emotes"])
     emoteHeader:SetPoint("TOPLEFT", castSpellGapSlider, "BOTTOMLEFT", -4, -56)
     castPanel.emoteHeader = emoteHeader
 
-    local emoteCheck = Compat.CreateCheckbox(content, "Speak a phrase when I emote (/hello, /bow, ...)")
+    local emoteCheck = Compat.CreateCheckbox(content, L["Speak a phrase when I emote (/hello, /bow, ...)"])
     emoteCheck:SetPoint("TOPLEFT", emoteHeader, "BOTTOMLEFT", 0, -8)
     emoteCheck:SetScript("OnClick", function(self)
         castDB().emotes = self:GetChecked() and true or false
@@ -5946,7 +5955,7 @@ local function BuildCastPanel()
 
     -- Placed by RefreshCasts, under the emote picker or the editor, the same
     -- way as the spell sliders above.
-    local emoteChance = Compat.CreateSlider(content, 0, 100, 5, "How often for emotes", "0 - Never", "100 - Every emote")
+    local emoteChance = Compat.CreateSlider(content, 0, 100, 5, L["How often for emotes"], L["0 - Never"], L["100 - Every emote"])
     emoteChance:SetWidth(320)
     emoteChance:SetScript("OnValueChanged", function(self, value)
         value = math.floor(value / 5 + 0.5) * 5
@@ -5955,23 +5964,23 @@ local function BuildCastPanel()
     end)
     castPanel.emoteChance = emoteChance
 
-    local emoteGap = Compat.CreateSlider(content, 0, 120, 5, "Quiet time after an emote line", "0s", "2 min")
+    local emoteGap = Compat.CreateSlider(content, 0, 120, 5, L["Quiet time after an emote line"], "0s", L["2 min"])
     emoteGap:SetPoint("TOPLEFT", emoteChance, "BOTTOMLEFT", 0, -40)
     emoteGap:SetWidth(320)
     emoteGap:SetScript("OnValueChanged", function(self, value)
         value = math.floor(value / 5 + 0.5) * 5
         castDB().emoteGap = value
-        self.valueText:SetText(value == 0 and "No pause" or (value .. " seconds"))
+        self.valueText:SetText(value == 0 and L["No pause"] or string.format(L["%d seconds"], value))
     end)
     castPanel.emoteGap = emoteGap
 
-    local emoteSameGap = Compat.CreateSlider(content, 0, 300, 15, "...and for the same emote", "0s", "5 min")
+    local emoteSameGap = Compat.CreateSlider(content, 0, 300, 15, L["...and for the same emote"], "0s", L["5 min"])
     emoteSameGap:SetPoint("TOPLEFT", emoteGap, "BOTTOMLEFT", 0, -40)
     emoteSameGap:SetWidth(320)
     emoteSameGap:SetScript("OnValueChanged", function(self, value)
         value = math.floor(value / 15 + 0.5) * 15
         castDB().emoteSameGap = value
-        self.valueText:SetText(value == 0 and "No pause" or (value .. " seconds"))
+        self.valueText:SetText(value == 0 and L["No pause"] or string.format(L["%d seconds"], value))
     end)
     castPanel.emoteSameGap = emoteSameGap
 
@@ -5980,7 +5989,7 @@ local function BuildCastPanel()
     emoteHint:SetPoint("RIGHT", content, "RIGHT", -24, 0)
     emoteHint:SetJustifyH("LEFT")
     if emoteHint.SetWordWrap then emoteHint:SetWordWrap(true) end
-    emoteHint:SetText("Separate from the spell pauses, so a cast line never silences an emote. Pick an emote to see or change what it says -- or type one that isn't listed.")
+    emoteHint:SetText(L["Separate from the spell pauses, so a cast line never silences an emote. Pick an emote to see or change what it says -- or type one that isn't listed."])
     Compat.Tuck(content, emoteHint, emoteHeader)
 
     local emoteDrop = Compat.CreateDropdown(content, 240)
@@ -6005,22 +6014,24 @@ local function BuildCastPanel()
         if typed ~= "" and typed:sub(1, 1) ~= "/" then typed = "/" .. typed end
         local key = Casts.EmoteKey(typed)
         if not key then
-            castStatusMsg("Type an emote, like /dance.", true)
+            castStatusMsg(L["Type an emote, like /dance."], true)
             return
         end
         castLeaveEdit()
         castSelectedKey = key
         self:SetText("")
         self:ClearFocus()
-        castStatusMsg("Editing " .. Casts.DisplayName(key) .. " -- add a phrase below.", false)
+        castStatusMsg(string.format(L["Editing %s -- add a phrase below."], Casts.DisplayName(key)), false)
         RefreshCasts()
     end)
 
     local emoteInputHint = content:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
     emoteInputHint:SetPoint("TOPLEFT", emoteInput, "BOTTOMLEFT", 0, -3)
-    emoteInputHint:SetText("or type an emote and press Enter")
+    emoteInputHint:SetPoint("TOPRIGHT", emoteInput, "BOTTOMRIGHT", 0, -3)
+    emoteInputHint:SetJustifyH("LEFT")
+    emoteInputHint:SetText(L["or type an emote and press Enter"])
 
-    local emoteMute = Compat.CreateCheckbox(content, "Never speak for this emote")
+    local emoteMute = Compat.CreateCheckbox(content, L["Never speak for this emote"])
     emoteMute:SetPoint("TOPLEFT", emoteDrop, "BOTTOMLEFT", 0, -10)
     emoteMute:SetScript("OnClick", function(self)
         if not castSelectedKey then return end
@@ -6032,14 +6043,14 @@ local function BuildCastPanel()
 
     -- The game plays your character's own recording of an emote (/hello's
     -- "Hail!") under any line pinned to it. See Voice.MuteEmote.
-    local emoteHush = Compat.CreateCheckbox(content, "Hush my character's own emote voice under a pinned line")
+    local emoteHush = Compat.CreateCheckbox(content, L["Hush my character's own emote voice under a pinned line"])
     emoteHush:SetPoint("TOPLEFT", emoteSameGap, "BOTTOMLEFT", -4, -30)
     emoteHush:SetScript("OnClick", function(self)
         castDB().muteEmoteVoice = self:GetChecked() and true or false
     end)
     castPanel.emoteHush = emoteHush
 
-    local hearLabel = sectionHeader(content, "Hearing other players")
+    local hearLabel = sectionHeader(content, L["Hearing other players"])
     hearLabel:SetPoint("TOPLEFT", emoteHush, "BOTTOMLEFT", 0, -26)
     castPanel.hearHeader = hearLabel
 
@@ -6048,14 +6059,14 @@ local function BuildCastPanel()
     hearIntro:SetPoint("RIGHT", content, "RIGHT", -24, 0)
     hearIntro:SetJustifyH("LEFT")
     if hearIntro.SetWordWrap then hearIntro:SetWordWrap(true) end
-    hearIntro:SetText("A pinned line is a number, not a sound file, so Glyphic can tell other people running it which of their own recordings to play -- and they can tell you. You only ever hear it if their emote reached you, which keeps it to people you are standing with.")
+    hearIntro:SetText(L["A pinned line is a number, not a sound file, so Glyphic can tell other people running it which of their own recordings to play -- and they can tell you. You only ever hear it if their emote reached you, which keeps it to people you are standing with."])
     Compat.Tuck(content, hearIntro, hearLabel)
 
     local HEAR_ROWS = {
-        { key = "PARTY",  label = "Play lines from my party" },
-        { key = "RAID",   label = "Play lines from my raid" },
-        { key = "GUILD",  label = "Play lines from my guild" },
-        { key = "NEARBY", label = "Play lines from anyone standing nearby" },
+        { key = "PARTY",  label = L["Play lines from my party"] },
+        { key = "RAID",   label = L["Play lines from my raid"] },
+        { key = "GUILD",  label = L["Play lines from my guild"] },
+        { key = "NEARBY", label = L["Play lines from anyone standing nearby"] },
     }
 
     local hearAnchor, hearGap = hearIntro, -10
@@ -6078,9 +6089,9 @@ local function BuildCastPanel()
     hearNearbyNote:SetJustifyH("LEFT")
     if hearNearbyNote.SetWordWrap then hearNearbyNote:SetWordWrap(true) end
     if Compat.hasProximityAddonMessages then
-        hearNearbyNote:SetText("Anyone in /say range, grouped with you or not. Off to begin with, because a sound from a stranger is a surprise.")
+        hearNearbyNote:SetText(L["Anyone in /say range, grouped with you or not. Off to begin with, because a sound from a stranger is a surprise."])
     else
-        hearNearbyNote:SetText("Not available on this version of the game: it only lets addons talk to players you are grouped or guilded with, so a stranger's line cannot reach you at all.")
+        hearNearbyNote:SetText(L["Not available on this version of the game: it only lets addons talk to players you are grouped or guilded with, so a stranger's line cannot reach you at all."])
     end
     Compat.Tuck(content, hearNearbyNote, castHearChecks.NEARBY.labelText)
 
@@ -6118,7 +6129,7 @@ local function BuildPanels()
     -- the plain dark ground, so the two halves of the list look different
     -- once you are in them as well as in the list.
     -- Lighter than the other pages: everything to read on it is in a dark box.
-    Compat.AddPage(V.BuildHome(), "Glyphic", nil, { background = "parchment", shade = 0.85 })
+    Compat.AddPage(V.BuildHome(), L["Glyphic"], nil, { background = "parchment", shade = 0.85 })
 
     BuildMainPanel()
     Compat.AddPage(mainPanel, mainPanel.name, nil, V.PARCHMENT)
@@ -6132,31 +6143,31 @@ local function BuildPanels()
     BuildCastPanel()
     Compat.AddPage(castPanel, castPanel.name, nil, V.PARCHMENT)
 
-    Compat.AddPageGroup("Language Trainer")
+    Compat.AddPageGroup(L["Language Trainer"])
 
     BuildCustomPanel()
     Compat.AddPage(customPanel, customPanel.name, nil, V.PARCHMENT)
 
     if ns.Challenge then BuildChallengePanel() end
-    Compat.AddPageGroup("Challenges", { ruleAbove = true })
+    Compat.AddPageGroup(L["Challenges"], { ruleAbove = true })
 
-    Compat.AddPageGroup("Settings", { ruleAbove = true })
-    Compat.AddPage(V.BuildGeneral(), "General", "Settings")
+    Compat.AddPageGroup(L["Settings"], { ruleAbove = true })
+    Compat.AddPage(V.BuildGeneral(), L["General"], L["Settings"])
     BuildChatPanel()
-    Compat.AddPage(chatPanel, chatPanel.name, "Settings")
-    Compat.AddPage(V.BuildImmersion(), "Immersion", "Settings")
-    Compat.AddPage(V.BuildTyping(), "Typing Indicator", "Settings")
-    Compat.AddPage(V.BuildReserved(), "Reserved Words", "Settings")
-    Compat.AddPage(V.BuildAdvanced(), "Advanced", "Settings")
+    Compat.AddPage(chatPanel, chatPanel.name, L["Settings"])
+    Compat.AddPage(V.BuildImmersion(), L["Immersion"], L["Settings"])
+    Compat.AddPage(V.BuildTyping(), L["Typing Indicator"], L["Settings"])
+    Compat.AddPage(V.BuildReserved(), L["Reserved Words"], L["Settings"])
+    Compat.AddPage(V.BuildAdvanced(), L["Advanced"], L["Settings"])
     -- Last on purpose: it is the page you reach for once, before a beta ends
     -- or when setting up an alt, not one you live in.
     BuildProfilePanel()
-    Compat.AddPage(profilePanel, profilePanel.name, "Settings")
+    Compat.AddPage(profilePanel, profilePanel.name, L["Settings"])
 
-    Compat.RegisterLauncher("Glyphic",
-        "Glyphic's settings have their own window, with every page listed down the "
+    Compat.RegisterLauncher(L["Glyphic"],
+        L["Glyphic's settings have their own window, with every page listed down the "
         .. "left. You can also open it with |cffffff00/glyphic|r or by clicking the "
-        .. "minimap button.",
+        .. "minimap button."],
         function() ns.OpenConfig() end)
 
     panelsBuilt = true

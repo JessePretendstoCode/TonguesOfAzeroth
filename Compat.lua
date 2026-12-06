@@ -26,6 +26,37 @@ local Compat = {}
 ns.Compat = Compat
 
 --=========================================================================--
+--  Interface strings (French, Italian, German, Spanish)
+--=========================================================================--
+-- Code writes L["English text"]. The English is both key and fallback, so a
+-- string nobody has translated yet reads as English rather than as a blank.
+-- Each Locales/<code>.lua registers a builder and only the client's language
+-- is ever built. Here rather than in a file of its own because every module,
+-- and every test harness, loads Compat first.
+--
+-- Only the interface is localized. What the player SAYS stays English (cast
+-- phrases, emote lines, walkups), and so does everything on the wire -- the
+-- [Language] tag, its fluency word, the addon-message tags -- because other
+-- players' clients parse those. Format strings keep their specifiers in order:
+-- Lua 5.1 has no positional "%1$s". tools/test_locale.lua checks both.
+local L = setmetatable({}, { __index = function(_, key) return key end })
+ns.L = L
+ns.LocaleBuilders = {}
+
+-- esMX reads esES: Latin American Spanish differs in vocabulary, not in
+-- anything a settings page says.
+local LOCALE_SHARES = { esMX = "esES" }
+
+function ns.RegisterLocale(code, build)
+    ns.LocaleBuilders[code] = build
+    local client = GetLocale and GetLocale() or "enUS"
+    if (LOCALE_SHARES[client] or client) ~= code then return end
+    for key, text in pairs(build()) do
+        if type(text) == "string" and text ~= "" then rawset(L, key, text) end
+    end
+end
+
+--=========================================================================--
 --  A stopwatch, for waits that only happen in the game.
 --=========================================================================--
 -- Opening the line browser takes a reported fifteen seconds in play and four
@@ -1052,7 +1083,7 @@ local function ensureStandaloneWindow()
     back:SetPoint("TOPRIGHT", close, "TOPLEFT", -4, -1)
     back:SetFrameLevel(win:GetFrameLevel() + 5)
     back:RegisterForClicks("LeftButtonUp")
-    Compat.PanelButton(back, "< Back", 64, 22)
+    Compat.PanelButton(back, L["< Back"], 64, 22)
     back:SetScript("OnClick", function()
         local cur = win._current
         local action = cur and cur._backAction
@@ -1090,7 +1121,7 @@ function Compat.ShowStandalone(frame)
     frame:Show()
     win._current = frame
 
-    win.titleText:SetText(frame.name or "Options")
+    win.titleText:SetText(frame.name or L["Options"])
     -- The close (X) is always available so any panel can be dismissed. Sub-panels
     -- (those with a _backAction) additionally get a Back button beside it.
     win.closeBtn:Show()
@@ -1699,7 +1730,7 @@ function Compat.RegisterLauncher(name, blurb, open)
     text:SetJustifyH("LEFT")
     text:SetText(blurb)
     local btn = CreateFrame("Button", nil, f)
-    Compat.PanelButton(btn, "Open " .. name, 180, 26)
+    Compat.PanelButton(btn, string.format(L["Open %s"], name), 180, 26)
     btn:SetPoint("TOPLEFT", text, "BOTTOMLEFT", 0, -14)
     btn:SetScript("OnClick", function()
         -- Out of the way first: the game's settings panel takes the screen
@@ -3117,8 +3148,8 @@ function Compat.ShowConfirm(opts)
     f._onAccept = opts.onAccept
     f._onCancel = opts.onCancel
     f.text:SetText(opts.text or "")
-    f.accept.label:SetText(opts.acceptText or (YES or "Yes"))
-    f.cancel.label:SetText(opts.cancelText or (NO or "No"))
+    f.accept.label:SetText(opts.acceptText or (YES or L["Yes"]))
+    f.cancel.label:SetText(opts.cancelText or (NO or L["No"]))
     Compat._SizeConfirm(f)
     f:Show()
     f:Raise()
@@ -3231,9 +3262,9 @@ local function browserRefresh(f, keepOffset)
 
     local n = #results
     if n == 0 then
-        f.status:SetText("Nothing here.")
+        f.status:SetText(L["Nothing here."])
     else
-        f.status:SetText(string.format("%d line%s", n, n == 1 and "" or "s"))
+        f.status:SetText(n == 1 and L["1 line"] or string.format(L["%d lines"], n))
     end
 end
 
@@ -3254,7 +3285,7 @@ end
 -- two decisions and running them together means scrolling past every heading
 -- in the catalogue to reach the one you wanted.
 local function browserCategories(f)
-    local all = f._categoryAll or "All speakers"
+    local all = f._categoryAll or L["All speakers"]
     local items = { { value = "", text = all } }
     for _, c in ipairs((f._categories and f._categories()) or {}) do
         items[#items + 1] = { value = c.id, text = c.label }
@@ -3278,7 +3309,7 @@ end
 -- the speaker as well as on the text, so typing "sylvanas" narrows this
 -- dropdown to her and shows her lines in the same move.
 local function browserSpeakers(f)
-    local all = f._groupAll or "Everything"
+    local all = f._groupAll or L["Everything"]
     local query = (f.input and f.input:GetText()) or ""
     local list = (f._groups and f._groups(f.category or "", query)) or {}
 
@@ -3341,7 +3372,7 @@ local function buildBrowser()
 
     local hint = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     hint:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -4)
-    hint:SetText("Narrow by category, then by speaker, or just type to search. Click a line to hear it, or a speaker's name to show everything they say.")
+    hint:SetText(L["Narrow by category, then by speaker, or just type to search. Click a line to hear it, or a speaker's name to show everything they say."])
 
     -- Narrowing is dropped rather than kept when it stops being reachable: a
     -- letter that no longer has lines, or a kind of line this speaker does not
@@ -3362,12 +3393,12 @@ local function buildBrowser()
         for _, k in ipairs(kinds) do if kindValue(k) == f.kind then found = true end end
         if not found then f.kind = "" end
 
-        local items = { { value = "", text = f._kindAll or "Everything" } }
+        local items = { { value = "", text = f._kindAll or L["Everything"] } }
         for _, k in ipairs(kinds) do
             items[#items + 1] = { value = kindValue(k), text = kindLabel(k) }
         end
         f.kindDrop:SetItems(items)
-        local label = f._kindAll or "Everything"
+        local label = f._kindAll or L["Everything"]
         for _, it in ipairs(items) do if it.value == f.kind then label = it.text end end
         f.kindDrop:SetSelected(f.kind, label)
 
@@ -3388,7 +3419,7 @@ local function buildBrowser()
     end
 
     -- Row one: which shelf, then who is on it.
-    local catLabel = fieldLabel("Category", hint)
+    local catLabel = fieldLabel(L["Category"], hint)
     local catDrop = Compat.CreateDropdown(f, 300)
     catDrop.menuFitItems = true
     catDrop:SetPoint("TOPLEFT", catLabel, "BOTTOMLEFT", 0, -4)
@@ -3404,7 +3435,7 @@ local function buildBrowser()
     end
     f.catDrop = catDrop
 
-    local groupLabel = fieldLabel("Speaker", catLabel, "TOPLEFT", 312, 0)
+    local groupLabel = fieldLabel(L["Speaker"], catLabel, "TOPLEFT", 312, 0)
     local groupDrop = Compat.CreateDropdown(f, 330)
     -- Speaker names run long -- "Blood Elf Demon Hunter - masculine voice" --
     -- and a name cut off mid-word is not a choice anybody can make.
@@ -3423,7 +3454,7 @@ local function buildBrowser()
     -- cries, threats and pain are different things to go looking for -- and it
     -- reads as doing nothing only while it is unlabelled and showing "Every
     -- kind".
-    local kindLabel = fieldLabel("Kind of line", catDrop)
+    local kindLabel = fieldLabel(L["Kind of line"], catDrop)
     local kindDrop = Compat.CreateDropdown(f, 300)
     kindDrop.menuFitItems = true
     kindDrop:SetPoint("TOPLEFT", kindLabel, "BOTTOMLEFT", 0, -4)
@@ -3434,7 +3465,7 @@ local function buildBrowser()
     end
     f.kindDrop = kindDrop
 
-    local searchLabel = fieldLabel("Search names and lines", kindLabel, "TOPLEFT", 312, 0)
+    local searchLabel = fieldLabel(L["Search names and lines"], kindLabel, "TOPLEFT", 312, 0)
     local input = CreateFrame("EditBox", "TonguesOfAzerothLineBrowserSearch", f,
         "InputBoxTemplate")
     input:SetPoint("TOPLEFT", searchLabel, "BOTTOMLEFT", 6, -4)
@@ -3497,7 +3528,7 @@ local function buildBrowser()
             if GameTooltip and self._who then
                 GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
                 GameTooltip:AddLine(self._who)
-                GameTooltip:AddLine("Click to show everything they say.", 1, 0.82, 0)
+                GameTooltip:AddLine(L["Click to show everything they say."], 1, 0.82, 0)
                 GameTooltip:Show()
             end
         end)
@@ -3584,7 +3615,7 @@ local function buildBrowser()
 
     local use = makeButton()
     use:SetPoint("BOTTOMRIGHT", f, "BOTTOM", -6, 14)
-    use.label:SetText("Use this line")
+    use.label:SetText(L["Use this line"])
     use:SetScript("OnClick", function()
         if f._selected and f._onPick then f._onPick(f._selected) end
         f:Hide()
@@ -3592,7 +3623,7 @@ local function buildBrowser()
 
     local cancel = makeButton()
     cancel:SetPoint("BOTTOMLEFT", f, "BOTTOM", 6, 14)
-    cancel.label:SetText(CANCEL or "Cancel")
+    cancel.label:SetText(CANCEL or L["Cancel"])
     cancel:SetScript("OnClick", function() f:Hide() end)
 
     if type(UISpecialFrames) == "table" then
@@ -3607,10 +3638,10 @@ function Compat.ShowLineBrowser(opts)
         browserFrame = Compat.Timed("browser: build the window once", buildBrowser)
     end
     local f = browserFrame
-    f.title:SetText(opts.title or "Voice lines")
+    f.title:SetText(opts.title or L["Voice lines"])
     f._filter = opts.filter
     f._kinds = opts.kinds
-    f._kindAll = opts.kindAll or "Every kind"
+    f._kindAll = opts.kindAll or L["Every kind"]
     f._onPlay = opts.onPlay
     f._onPick = opts.onPick
     f._selected = nil
@@ -3619,9 +3650,9 @@ function Compat.ShowLineBrowser(opts)
     for _, r in ipairs(f.rows) do r.text:SetTextColor(1, 1, 1) end
 
     f._groups = opts.groups
-    f._groupAll = opts.groupAll or "Everything"
+    f._groupAll = opts.groupAll or L["Everything"]
     f._categories = opts.categories
-    f._categoryAll = opts.categoryAll or "All speakers"
+    f._categoryAll = opts.categoryAll or L["All speakers"]
     f.category = opts.category or ""
     Compat.Timed("browser: list the categories", browserCategories, f)
     Compat.Timed("browser: list the speakers", browserSpeakers, f)

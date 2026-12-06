@@ -36,6 +36,7 @@
 -- we might have picked, and a length never has to be escaped.
 
 local ADDON, ns = ...
+local L = ns.L
 
 local Language = ns.Language
 local Compat = ns.Compat
@@ -270,41 +271,41 @@ end
 -- player is asked to confirm an overwrite, and they should be told what they
 -- are about to overwrite it WITH before they answer, not after.
 function Profile.Parse(code)
-    if type(code) ~= "string" then return nil, "no code given" end
+    if type(code) ~= "string" then return nil, L["no code given"] end
 
     -- Pasted codes arrive wrapped in newlines, spaces and sometimes quotes,
     -- depending on where they travelled through.
     code = code:gsub("%s", ""):gsub('^"', ""):gsub('"$', "")
-    if code == "" then return nil, "no code given" end
+    if code == "" then return nil, L["no code given"] end
 
     if sub(code, 1, #PREFIX) ~= PREFIX then
-        return nil, "that is not a Glyphic profile code"
+        return nil, L["that is not a Glyphic profile code"]
     end
     local rest = sub(code, #PREFIX + 1)
 
     local dash = rest:match("^(.*)%-[0-9a-fA-F]+$")
     local sum = rest:match("%-([0-9a-fA-F]+)$")
-    if not dash or not sum then return nil, "the code is missing its checksum" end
+    if not dash or not sum then return nil, L["the code is missing its checksum"] end
     if checksum(dash) ~= sum:lower() then
-        return nil, "the code is damaged or incomplete -- copy the whole thing and try again"
+        return nil, L["the code is damaged or incomplete -- copy the whole thing and try again"]
     end
 
     local ok, raw = pcall(Language.Base64Decode, dash)
     if not ok or type(raw) ~= "string" or raw == "" then
-        return nil, "the code could not be decoded"
+        return nil, L["the code could not be decoded"]
     end
-    if #raw > MAX_PAYLOAD then return nil, "that profile is implausibly large" end
+    if #raw > MAX_PAYLOAD then return nil, L["that profile is implausibly large"] end
 
     local value, pos, err = parseValue(raw, 1, 0)
-    if err then return nil, "the code is malformed (" .. err .. ")" end
-    if type(value) ~= "table" then return nil, "the code does not contain a profile" end
-    if pos and pos <= #raw then return nil, "the code has trailing junk" end
+    if err then return nil, string.format(L["the code is malformed (%s)"], err) end
+    if type(value) ~= "table" then return nil, L["the code does not contain a profile"] end
+    if pos and pos <= #raw then return nil, L["the code has trailing junk"] end
 
     if value.v ~= 1 then
-        return nil, "this code is version " .. tostring(value.v) ..
-            ", which this build does not understand"
+        return nil, string.format(L["this code is version %s, which this build does not understand"],
+            tostring(value.v))
     end
-    if type(value.db) ~= "table" then return nil, "the code has no settings in it" end
+    if type(value.db) ~= "table" then return nil, L["the code has no settings in it"] end
 
     return value
 end
@@ -324,13 +325,13 @@ end
 
 function Profile.Apply(parsed)
     if type(parsed) ~= "table" or type(parsed.db) ~= "table" then
-        return false, "nothing to apply"
+        return false, L["nothing to apply"]
     end
     -- Refused outright rather than audited afterwards, because this replaces
     -- the whole table -- the run's own record included. There would be
     -- nothing left to compare against and nothing left to mark.
     if ns.Challenge and ns.Challenge.IsLocked("profile") then
-        return false, "a challenge is running on this character; abandon it first"
+        return false, L["a challenge is running on this character; abandon it first"]
     end
 
     if type(_G.GlyphicDB) ~= "table" then _G.GlyphicDB = {} end

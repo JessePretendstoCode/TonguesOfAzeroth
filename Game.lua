@@ -17,6 +17,7 @@
 ---------------------------------------------------------------------------]]
 
 local ADDON, ns = ...
+local L = ns.L
 local Language = ns.Language
 local Compat = ns.Compat
 
@@ -31,10 +32,10 @@ local STREAK_BONUS = 0.25  -- +25% fluency per solve for each streak step above 
 local PAYOUT_MAX = 200     -- the payout slider's ceiling, in percent
 
 local DIFFICULTIES = {
-    { id = "easy",     name = "Easy (4)",      len = 4, pct = 1 },
-    { id = "medium",   name = "Medium (5)",    len = 5, pct = 2 },
-    { id = "hard",     name = "Hard (6)",      len = 6, pct = 3 },
-    { id = "veryhard", name = "Very Hard (7)", len = 7, pct = 4 },
+    { id = "easy",     name = L["Easy (4)"],      len = 4, pct = 1 },
+    { id = "medium",   name = L["Medium (5)"],    len = 5, pct = 2 },
+    { id = "hard",     name = L["Hard (6)"],      len = 6, pct = 3 },
+    { id = "veryhard", name = L["Very Hard (7)"], len = 7, pct = 4 },
 }
 local function diffFor(id)
     for i = 1, #DIFFICULTIES do
@@ -357,7 +358,7 @@ function updateStats()
     if not statsText then return end
     local d = DB()
     statsText:SetText(string.format(
-        "Streak: |cffffd200%d|r    Best: |cffffd200%d|r    Solved: |cffffd200%d/%d|r",
+        L["Streak: |cffffd200%d|r    Best: |cffffd200%d|r    Solved: |cffffd200%d/%d|r"],
         d.streak, d.best, d.wins, d.played))
 
     if repBar then
@@ -365,7 +366,7 @@ function updateStats()
         local r = rankFor(frac)
         repBar:SetBarColor(r.color[1], r.color[2], r.color[3])
         repBar:SetProgress(frac)
-        repBar:SetText(string.format("%s  -  %s  (%d%% fluent, %d words)",
+        repBar:SetText(string.format(L["%s  -  %s  (%d%% fluent, %d words)"],
             langName(), r.name, math.floor(frac * 100 + 0.5), learned))
     end
 
@@ -444,9 +445,9 @@ function newRound()
     over = false
 
     clearGrid()
-    clueLabel:SetText("Decipher this |cffffd200" .. langName() .. "|r word:")
+    clueLabel:SetText(string.format(L["Decipher this |cffffd200%s|r word:"], langName()))
     clueText:SetText(clue)
-    statusText:SetText("Guess the " .. wordLen .. "-letter word in " .. MAX_GUESSES .. " tries.")
+    statusText:SetText(string.format(L["Guess the %d-letter word in %d tries."], wordLen, MAX_GUESSES))
     if input then
         input:SetText("")
         input:SetFocus()
@@ -459,7 +460,7 @@ function submitGuess()
     local g = string.upper(input:GetText() or "")
     g = g:gsub("[^A-Z]", "")
     if #g ~= wordLen then
-        statusText:SetText("|cffff8800Enter a " .. wordLen .. "-letter word.|r")
+        statusText:SetText(string.format(L["|cffff8800Enter a %d-letter word.|r"], wordLen))
         return
     end
 
@@ -487,8 +488,9 @@ function submitGuess()
         d.points[key] = math.min(1, d.points[key] + gain)
 
         statusText:SetText(string.format(
-            "|cff33ff33Solved!|r  |cffffd200%s|r = |cffffffff%s|r   |cff88ff88+"
-                .. (gain < 0.01 and "%.2f" or "%.1f") .. "%% fluency|r (streak %d)",
+            gain < 0.01
+                and L["|cff33ff33Solved!|r  |cffffd200%s|r = |cffffffff%s|r   |cff88ff88+%.2f%% fluency|r (streak %d)"]
+                or L["|cff33ff33Solved!|r  |cffffd200%s|r = |cffffffff%s|r   |cff88ff88+%.1f%% fluency|r (streak %d)"],
             clue, target, gain * 100, d.streak))
         over = true
         input:SetText("")
@@ -496,7 +498,7 @@ function submitGuess()
     elseif row >= MAX_GUESSES then
         d.played = d.played + 1
         d.streak = 0
-        statusText:SetText("|cffff5555Out of tries.|r  |cffffd200" .. clue .. "|r = |cffffffff" .. target .. "|r")
+        statusText:SetText(string.format(L["|cffff5555Out of tries.|r  |cffffd200%s|r = |cffffffff%s|r"], clue, target))
         over = true
         input:SetText("")
         input:ClearFocus()
@@ -516,7 +518,7 @@ local function revealAnswer()
     d.played = d.played + 1
     d.streak = 0
     for c = 1, wordLen do setTile(row, c, target:sub(c, c), "green") end
-    statusText:SetText("|cffff5555Revealed.|r  |cffffd200" .. clue .. "|r = |cffffffff" .. target .. "|r")
+    statusText:SetText(string.format(L["|cffff5555Revealed.|r  |cffffd200%s|r = |cffffffff%s|r"], clue, target))
     over = true
     if input then
         input:SetText("")
@@ -571,7 +573,7 @@ local function build()
     if seed and math.randomseed then math.randomseed(math.floor(seed)) end
 
     gameFrame = Compat.CreateOptionsPanel("TonguesOfAzerothGameFrame")
-    gameFrame.name = "Language Trainer"
+    gameFrame.name = L["Language Trainer"]
     -- In the shared standalone window, the trainer shows a Back button (to the
     -- main panel) alongside the always-present close (X).
     gameFrame._backAction = function() if ns.OpenConfig then ns.OpenConfig() end end
@@ -666,15 +668,15 @@ local function build()
     input:SetScript("OnEnterPressed", function() submitGuess() end)
     input:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
 
-    local guessBtn = makeButton(controls, "Guess", 72)
+    local guessBtn = makeButton(controls, L["Guess"], 72)
     guessBtn:SetPoint("LEFT", input, "RIGHT", 10, 0)
     guessBtn:SetScript("OnClick", function() submitGuess() end)
 
-    local revealBtn = makeButton(controls, "Reveal", 72)
+    local revealBtn = makeButton(controls, L["Reveal"], 72)
     revealBtn:SetPoint("LEFT", guessBtn, "RIGHT", 8, 0)
     revealBtn:SetScript("OnClick", function() revealAnswer() end)
 
-    local newBtn = makeButton(controls, "New Word", 86)
+    local newBtn = makeButton(controls, L["New Word"], 86)
     newBtn:SetPoint("LEFT", revealBtn, "RIGHT", 8, 0)
     newBtn:SetScript("OnClick", function() newRound() end)
 
@@ -692,7 +694,7 @@ local function build()
 
     local repLabel = f:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
     repLabel:SetPoint("TOP", statsText, "BOTTOM", 0, -12)
-    repLabel:SetText("Language fluency")
+    repLabel:SetText(L["Language fluency"])
 
     repBar = Compat.CreateStatusBar(f, 340, 18)
     repBar:SetPoint("TOP", repLabel, "BOTTOM", 0, -4)
@@ -706,7 +708,7 @@ local function build()
 
     payoutLabel = payoutRow:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
     payoutLabel:SetPoint("LEFT", payoutRow, "LEFT", 0, 0)
-    payoutLabel:SetText("Fluency payout:")
+    payoutLabel:SetText(L["Fluency payout:"])
 
     payoutSlider = Compat.CreateSlider(payoutRow, 0, PAYOUT_MAX, 5)
     payoutSlider:SetPoint("LEFT", payoutLabel, "RIGHT", 10, 0)
@@ -726,24 +728,24 @@ local function build()
     hint:SetPoint("LEFT", f, "LEFT", 20, 0)
     hint:SetPoint("RIGHT", f, "RIGHT", -20, 0)
     hint:SetJustifyH("CENTER")
-    hint:SetText("|cff6fc25aGreen|r: right letter, right spot.\n"
+    hint:SetText(L["|cff6fc25aGreen|r: right letter, right spot.\n"
         .. "|cffe0c040Yellow|r: right letter, wrong spot.\n"
         .. "|cff999999Gray|r: not in the word.\n\n"
         .. "Harder words and longer streaks earn more fluency. Reveal gives up, "
-        .. "and resets the streak.")
+        .. "and resets the streak."])
     Compat.Tuck(f, hint, clueLabel)
-    f.pageInfo = "Guess a word of the tongue you are learning, one letter "
+    f.pageInfo = L["Guess a word of the tongue you are learning, one letter "
         .. "at a time, and each solve raises your fluency in it. The colours "
         .. "on each guess say how close it came.\n\n"
         .. "Solving words here, overhearing the tongue, and finishing quests "
-        .. "all feed the same fluency number you see on the Languages page."
+        .. "all feed the same fluency number you see on the Languages page."]
 
     -- The other way to earn fluency, so it belongs on the panel about earning
     -- fluency rather than on the one that only displays it. Solving words here
     -- and overhearing a tongue out in the world feed the same number.
-    passiveCheck = Compat.CreateCheckbox(f, "Learn by overhearing")
-    Compat.InfoButton(passiveCheck, "Hearing a tongue spoken around you slowly "
-        .. "builds your fluency in it, without opening the trainer.")
+    passiveCheck = Compat.CreateCheckbox(f, L["Learn by overhearing"])
+    Compat.InfoButton(passiveCheck, L["Hearing a tongue spoken around you slowly "
+        .. "builds your fluency in it, without opening the trainer."])
         :SetPoint("LEFT", passiveCheck.labelText, "RIGHT", 6, 0)
     -- Centered like everything else on this panel, which takes arithmetic: the
     -- box is a 24px frame with its label hung off the right edge, so anchoring
@@ -766,7 +768,7 @@ local function build()
     -- The third way in, and the only one that works for somebody playing
     -- alone: overhearing needs other people talking, and the trainer needs
     -- you to stop playing and come here.
-    questCheck = Compat.CreateCheckbox(f, "Learn from quests")
+    questCheck = Compat.CreateCheckbox(f, L["Learn from quests"])
     local questShift = 0
     if questCheck.labelText and questCheck.labelText.GetStringWidth then
         questShift = -((questCheck.labelText:GetStringWidth() or 0) / 2) - 12
@@ -784,9 +786,9 @@ local function build()
     questHint:SetJustifyH("CENTER")
     -- The number is the point: a tongue takes as many quests as it has words,
     -- so saying "about a hundred" is both true and the whole design.
-    questHint:SetText("Finishing a quest teaches you a word of its giver's tongue. "
+    questHint:SetText(L["Finishing a quest teaches you a word of its giver's tongue. "
         .. "One word per quest, so a tongue takes about a hundred of them.\n\n"
-        .. "Green or better while you are levelling; at the level cap, any quest counts.")
+        .. "Green or better while you are levelling; at the level cap, any quest counts."])
     Compat.Tuck(f, questHint, questCheck.labelText)
 
     -- Match the grid to the saved difficulty before the first round.

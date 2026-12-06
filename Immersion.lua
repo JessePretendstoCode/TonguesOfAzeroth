@@ -31,7 +31,7 @@ Immersion.FULL_SKILL = FULL_SKILL
 
 -- Same word shape the rest of the addon translates, so a line garbled here and
 -- a line garbled by Language.lua break on the same boundaries.
-local WORD_PATTERN = "[%a][%a'-]*"
+local WORD_PATTERN = ns.Text.WORD
 
 -- A bucket this small cannot garble a sentence, it can only repeat itself.
 -- Blizzard ships one word for Gilnean and two for Pandaren ("Om", "Nom"),

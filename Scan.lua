@@ -1,4 +1,5 @@
 local ADDON, ns = ...
+local L = ns.L
 
 --[[---------------------------------------------------------------------------
     "Scan for Glyphic speakers" on Total RP 3's world map scan button.
@@ -39,14 +40,14 @@ function Scan.Tongue()
     local db = GlyphicDB
     if type(db) ~= "table" or not db.inCharacter then return "" end
     if ns.IsMuted and ns.IsMuted() then return "" end
-    local L = ns.Language
-    if not L then return "" end
+    local Lang = ns.Language
+    if not Lang then return "" end
     local name
-    if L.IsNoTongue(db.language) then
+    if Lang.IsNoTongue(db.language) then
         local m = ns.GetMotherTongue and ns.GetMotherTongue()
-        name = m and L.GetLanguageName(m)
+        name = m and Lang.GetLanguageName(m)
     else
-        name = L.GetLanguageName(db.language)
+        name = Lang.GetLanguageName(db.language)
     end
     name = tostring(name or ""):gsub("~", "")
     return name:sub(1, Scan.MAX_TONGUE)
@@ -54,9 +55,9 @@ end
 
 function Scan.PinLine(name, tongue)
     if type(tongue) == "string" and tongue ~= "" then
-        return name .. " |cffb69cff- speaking " .. tongue .. "|r"
+        return name .. " |cffb69cff- " .. string.format(L["speaking %s"], tongue) .. "|r"
     end
-    return name .. " |cff9a9a9a- Glyphic, speaking plainly|r"
+    return name .. " |cff9a9a9a- " .. L["Glyphic, speaking plainly"] .. "|r"
 end
 
 local installed
@@ -115,8 +116,8 @@ function Scan.Install()
 
     local scanner = T.MapScanner(Scan.ID)
     scanner.scanIcon = API.Ellyb and API.Ellyb.Icon and API.Ellyb.Icon(Scan.ICON) or scanner.scanIcon
-    scanner.scanOptionText = "Scan for Glyphic speakers"
-    scanner.scanTitle = "Glyphic speakers"
+    scanner.scanOptionText = L["Scan for Glyphic speakers"]
+    scanner.scanTitle = L["Glyphic speakers"]
     scanner.scanSortIndex = 60
     scanner.dataProviderTemplate = pinMixin.TEMPLATE_NAME
 

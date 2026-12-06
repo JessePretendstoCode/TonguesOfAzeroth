@@ -26,6 +26,7 @@
 ---------------------------------------------------------------------------]]
 
 local ADDON, ns = ...
+local L = ns.L
 ns = ns or {}
 
 local Accent = {}
@@ -120,7 +121,7 @@ end
 -- what thins it out below full strength.
 local function applyHabitual(text, h, strength)
     local spans = {}
-    for s, word, e in text:gmatch("()([%a']+)()") do
+    for s, word, e in text:gmatch("()([%a\195-\197][%a\128-\191\195-\197']*)()") do
         spans[#spans + 1] = { s = s, e = e, word = word }
     end
     local hits = {}
@@ -192,12 +193,12 @@ end
 -- Registered first so it heads the dropdown, and empty so that even if something
 -- routes past the early-out in Accent.Apply it is still a no-op.
 Accent.NONE = "none"
-reg("none", { name = "None (speak plainly)", swaps = {}, patterns = {}, tails = {} })
+reg("none", { name = L["None (speak plainly)"], swaps = {}, patterns = {}, tails = {} })
 
 -- Dwarven == broad Scots. Real Scots writing: ye/yer, -in', cannae/dinnae,
 -- tae/frae/o', oot/hoose/doon, and the classic -icht for -ight (nicht/licht).
 reg("dwarf", {
-    name = "Dwarven",
+    name = L["Dwarven"],
     swaps = {
         [10] = {
             i = "ah", ["i'm"] = "ah'm", you = "ye", ["you're"] = "ye're",
@@ -246,7 +247,7 @@ reg("dwarf", {
 -- Troll == Jamaican Patois. Voiced th->d (the->da), voiceless th->t
 -- (think->tink), -er->-a (water->wata), likkle, mon, nuff.
 reg("troll", {
-    name = "Troll",
+    name = L["Troll"],
     swaps = {
         [10] = {
             the = "da", they = "dey", them = "dem", their = "dere",
@@ -307,7 +308,7 @@ reg("troll", {
 
 -- Orcish == blunt, guttural strongman. Harsh consonants, clipped speech.
 reg("orc", {
-    name = "Orcish",
+    name = L["Orcish"],
     swaps = {
         [10] = {
             hello = "lok'tar", hi = "lok'tar", yes = "zug zug", ["okay"] = "dabu",
@@ -333,7 +334,7 @@ reg("orc", {
 -- Russian-English cues: no articles (the/a dropped), th->z/s (this->zis,
 -- think->sink), w->v (we->ve), and -ing devoiced to -ink (going->goink).
 reg("draenei", {
-    name = "Draenei",
+    name = L["Draenei"],
     swaps = {
         [10] = {
             yes = "da", no = "nyet", friend = "comrade", hello = "privyet",
@@ -362,7 +363,7 @@ reg("draenei", {
 -- Goblin == fast-talking Brooklyn/Jersey. th->d (dese/dose/dem), -er->-a
 -- (over->ova), dropped g's, dawg/tawk vowels, ya/da/'em, gonna/cuz.
 reg("goblin", {
-    name = "Goblin",
+    name = L["Goblin"],
     swaps = {
         [10] = {
             friend = "pal", buddy = "pal", yes = "yeah", hello = "heya",
@@ -403,7 +404,7 @@ reg("goblin", {
 -- with a voiced one are swapped to themselves below. Swaps are terminal, which
 -- keeps the th -> f patterns off them at every strength.
 reg("gilnean", {
-    name = "Gilnean",
+    name = L["Gilnean"],
     swaps = {
         [10] = {
             the = "the", this = "this", that = "that", these = "these",
@@ -463,7 +464,7 @@ reg("gilnean", {
 -- the top, a written rolled R. The sea comes in as Navy and dockside words,
 -- not buccaneer ones.
 reg("kultiran", {
-    name = "Kul Tiran",
+    name = L["Kul Tiran"],
     swaps = {
         [10] = {
             yes = "aye", hello = "ahoy", hi = "ahoy", hey = "ahoy",
@@ -508,7 +509,7 @@ reg("kultiran", {
 -- Vrykul == Norse/Viking. Scandinavian-English: w->v (we->ve), j for y
 -- (yes->ja), th->d (the->de, this->dis), plus mead-hall gravitas.
 reg("vrykul", {
-    name = "Vrykul",
+    name = L["Vrykul"],
     swaps = {
         [10] = {
             yes = "ja", no = "nej", friend = "warrior", hello = "hail",
@@ -533,7 +534,7 @@ reg("vrykul", {
 
 -- Pirate == high-seas Yarr. me/ye/yer, be for is/are, -in', th'/o'/t'.
 reg("pirate", {
-    name = "Pirate",
+    name = L["Pirate"],
     swaps = {
         [10] = {
             my = "me", you = "ye", your = "yer", ["you're"] = "ye be",
@@ -571,7 +572,7 @@ reg("pirate", {
 -- somebody may keep on for months, and one that also respelled their English
 -- would wear out long before the joke did.
 reg("legend", {
-    name = "Living Legend",
+    name = L["Living Legend"],
     hidden = true,
     swaps = {},
     patterns = {},
@@ -620,7 +621,9 @@ reg("legend", {
 --=========================================================================--
 --  Public API
 --=========================================================================--
-local WORD = "[%a][%a']*"
+-- The language engine's word shape minus the hyphen, so "Grüße" is one word
+-- that no English rule matches rather than "Gr" plus "ße".
+local WORD = "[%a\195-\197][%a\128-\191\195-\197']*"
 
 -- Tail gating. Unlike the language engine, an accent is ordinary English that
 -- nothing has to decode, so this may keep session state and does not have to
@@ -669,11 +672,11 @@ end
 -- the default 40 landing near 4%. Nothing here reaches "constant", by design.
 function Accent.DescribeTailFrequency(dial)
     dial = tonumber(dial) or Accent.TAIL_DIAL_DEFAULT
-    if dial <= 0 then return "Off" end
-    if dial <= 25 then return "Rare" end
-    if dial <= 55 then return "Occasional" end
-    if dial <= 80 then return "Frequent" end
-    return "Very frequent"
+    if dial <= 0 then return L["Off"] end
+    if dial <= 25 then return L["Rare"] end
+    if dial <= 55 then return L["Occasional"] end
+    if dial <= 80 then return L["Frequent"] end
+    return L["Very frequent"]
 end
 
 local function wordCount(s)
