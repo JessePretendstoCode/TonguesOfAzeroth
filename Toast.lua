@@ -69,6 +69,7 @@ local ORDER = {}
 
 local function preset(id, label, def)
     def.id, def.label = id, label
+    ns.Relocalize(def, { "label" })
     PRESETS[id] = def
     ORDER[#ORDER + 1] = id
 end

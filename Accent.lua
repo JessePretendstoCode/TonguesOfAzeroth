@@ -32,8 +32,12 @@ ns = ns or {}
 local Accent = {}
 ns.Accent = Accent
 
-local strbyte, strlen, strsub, strupper = string.byte, string.len, string.sub, string.upper
-local strlower = string.lower
+local strbyte, strlen, strsub = string.byte, string.len, string.sub
+-- Language.lua's letter-aware case functions, so a French "École" keeps its
+-- capital through a swap. Identical to string.lower/upper on ASCII.
+local Text = ns.Text or { Lower = string.lower, Upper = string.upper, Len = string.len,
+    First = function(s) return strsub(s, 1, 1) end }
+local strlower, strupper = Text.Lower, Text.Upper
 
 local function hashString(s)
     local h = 5381
@@ -43,7 +47,7 @@ local function hashString(s)
     return h
 end
 
-local function isUpper(ch) return ch >= "A" and ch <= "Z" end
+local function isUpper(ch) return strupper(ch) == ch and strlower(ch) ~= ch end
 
 -- Spans that must survive an accent untouched: the "|"-led escape sequences
 -- listed in Language.lua's MARKUP_PATTERNS (hyperlinks, textures, atlases,
@@ -88,11 +92,12 @@ end
 
 local function applyCase(original, out)
     if strlen(original) == 0 or strlen(out) == 0 then return out end
-    if strlen(original) > 1 and strupper(original) == original then
+    if Text.Len(original) > 1 and strupper(original) == original then
         return strupper(out)
     end
-    if isUpper(strsub(original, 1, 1)) then
-        return strupper(strsub(out, 1, 1)) .. strsub(out, 2)
+    if isUpper(Text.First(original)) then
+        local first = Text.First(out)
+        return strupper(first) .. strsub(out, strlen(first) + 1)
     end
     return out
 end
@@ -151,7 +156,7 @@ local ORDER = {}
 -- reg() flattens the tiered `swaps` table into fast lookup maps:
 --   def._wordTo[en] = replacement,  def._wordAt[en] = its tier.
 -- If the same word appears in several tiers, the lowest tier wins.
-local function reg(id, def)
+local function compile(id, def)
     def.id = id
     def._wordTo = {}
     def._wordAt = {}
@@ -170,8 +175,49 @@ local function reg(id, def)
         end
     end
     def.patterns = def.patterns or {}
-    ACCENTS[id] = def
+    def.tails = def.tails or {}
+    return def
+end
+
+local function reg(id, def)
+    ACCENTS[id] = compile(id, def)
     ORDER[#ORDER + 1] = id
+end
+
+-- The same accent for speakers of another language: a dialect of that language
+-- standing in for the English one, in the same swaps/patterns/tails shape (see
+-- Content/). Only rate overrides carry over from the English; the name, hidden
+-- state and place in the list stay the accent's own.
+function Accent.AddLocale(code, id, def)
+    local base = ACCENTS[id]
+    if not base or type(def) ~= "table" then return false end
+    compile(id, def)
+    for _, k in ipairs({ "tailRate", "tailMinWords", "tailGap" }) do
+        if def[k] == nil then def[k] = base[k] end
+    end
+    base.locales = base.locales or {}
+    base.locales[code] = def
+    return true
+end
+
+-- The accent's rules for the language Glyphic is in, or nil where it has none:
+-- English rules on French words would only mangle them, so such an accent
+-- leaves the line alone rather than half-applying.
+local function forLocale(acc)
+    local code = ns.ActiveLocale and ns.ActiveLocale() or "enUS"
+    if code == "enUS" then return acc end
+    return acc.locales and acc.locales[code] or nil
+end
+
+-- Languages that put a space before ! ? ; and :, which tidying up after a
+-- dropped word must leave in place.
+Accent.SPACED_PUNCTUATION = { frFR = true }
+
+function Accent.HasLocale(id, code)
+    local acc = ACCENTS[id or ""]
+    if not acc then return false end
+    if (code or "enUS") == "enUS" then return true end
+    return (acc.locales and acc.locales[code]) and true or false
 end
 
 --=========================================================================--
@@ -714,9 +760,9 @@ local function appendTail(out, tail)
         local word = core:gsub("[%s%p]+$", "")
         if word == "" then return out end
         if endsWithTerminator(out) then
-            local term = strsub(out, -1)
-            local body = out:gsub("[%.%!%?]+$", "")
-            return body .. ", " .. word .. term
+            -- The gap is kept: French writes a space before ! and ?.
+            local body, gap = out:match("^(.-)(%s*)[%.%!%?]+$")
+            return body .. ", " .. word .. gap .. strsub(out, -1)
         end
         local endPunct = core:match("([%.%!%?]+)%s*$") or "."
         return out .. ", " .. word .. endPunct
@@ -825,7 +871,8 @@ function Accent.Apply(text, id, strength, emotesOn, live, keep)
     if id == Accent.NONE then return text end
     strength = strength or 100
     if strength <= 0 then return text end
-    local acc = ACCENTS[id or Accent.DEFAULT] or ACCENTS[Accent.DEFAULT]
+    local acc = forLocale(ACCENTS[id or Accent.DEFAULT] or ACCENTS[Accent.DEFAULT])
+    if not acc then return text end
 
     -- Keep links, [brackets] and (OOC asides) out of the accent entirely; also
     -- keep *emote* actions out unless emote accents are enabled.
@@ -858,7 +905,8 @@ function Accent.Apply(text, id, strength, emotesOn, live, keep)
     -- it leaves behind (e.g. "go to  meeting ." -> "go to meeting.").
     if acc._hasDrops then
         out = out:gsub("  +", " ")
-        out = out:gsub(" +([%.%,%!%?%;%:])", "%1")
+        local code = ns.ActiveLocale and ns.ActiveLocale()
+        out = out:gsub(Accent.SPACED_PUNCTUATION[code] and " +([%.%,])" or " +([%.%,%!%?%;%:])", "%1")
         out = out:gsub("^ +", "")
     end
 
@@ -883,7 +931,7 @@ function Accent.GetAccents()
         -- Appended with #list rather than indexed by i, or skipping a hidden
         -- accent would leave a hole and every list in the UI would stop at it.
         if not ACCENTS[id].hidden then
-            list[#list + 1] = { id = id, name = ACCENTS[id].name }
+            list[#list + 1] = { id = id, name = L[ACCENTS[id].name] }
         end
     end
     return list
@@ -916,7 +964,7 @@ function Accent.Hide(id)
 end
 
 function Accent.GetAccentName(id)
-    return ACCENTS[id] and ACCENTS[id].name or "?"
+    return ACCENTS[id] and L[ACCENTS[id].name] or "?"
 end
 
 function Accent.IsValid(id)

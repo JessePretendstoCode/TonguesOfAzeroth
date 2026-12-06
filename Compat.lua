@@ -30,30 +30,119 @@ ns.Compat = Compat
 --=========================================================================--
 -- Code writes L["English text"]. The English is both key and fallback, so a
 -- string nobody has translated yet reads as English rather than as a blank.
--- Each Locales/<code>.lua registers a builder and only the client's language
--- is ever built. Here rather than in a file of its own because every module,
--- and every test harness, loads Compat first.
+-- Each Locales/<code>.lua registers a builder, and only the chosen language is
+-- ever built. Here rather than in a file of its own because every module, and
+-- every test harness, loads Compat first.
 --
--- Only the interface is localized. What the player SAYS stays English (cast
--- phrases, emote lines, walkups), and so does everything on the wire -- the
--- [Language] tag, its fluency word, the addon-message tags -- because other
--- players' clients parse those. Format strings keep their specifiers in order:
--- Lua 5.1 has no positional "%1$s". tools/test_locale.lua checks both.
+-- The player picks the language on the home page (GlyphicDB.locale, "auto"
+-- meaning the client's), and saved variables only exist once every file has
+-- run. So no table is applied until ADDON_LOADED, and an L[...] evaluated
+-- while a file loads always returns its English key. A value built that way
+-- (an accent's name, a dropdown's choices) is looked up again where it is
+-- shown: L[acc.name]. tools/l10n_scope.lua lists every such lookup.
+--
+-- Everything on the wire stays English -- the [Language] tag, its fluency
+-- word, the addon-message tags -- because other players' clients parse those.
+-- Format strings keep their specifiers in order: Lua 5.1 has no positional
+-- "%1$s". tools/test_locale.lua checks both.
 local L = setmetatable({}, { __index = function(_, key) return key end })
 ns.L = L
 ns.LocaleBuilders = {}
 
+-- The languages Glyphic speaks, each named in itself for the dropdown.
+ns.LOCALES = {
+    { code = "enUS", name = "English" },
+    { code = "frFR", name = "Français" },
+    { code = "deDE", name = "Deutsch" },
+    { code = "esES", name = "Español" },
+    { code = "itIT", name = "Italiano" },
+}
 -- esMX reads esES: Latin American Spanish differs in vocabulary, not in
--- anything a settings page says.
-local LOCALE_SHARES = { esMX = "esES" }
+-- anything a settings page says. enGB is English.
+local LOCALE_SHARES = { esMX = "esES", enGB = "enUS" }
+
+local function knownLocale(code)
+    for _, l in ipairs(ns.LOCALES) do
+        if l.code == code then return true end
+    end
+    return false
+end
+
+-- The client's language, as one of ns.LOCALES; English for any other.
+function ns.ClientLocale()
+    local client = GetLocale and GetLocale() or "enUS"
+    client = LOCALE_SHARES[client] or client
+    return knownLocale(client) and client or "enUS"
+end
+
+-- The language the player chose, or the client's when they left it on Auto.
+function ns.ChosenLocale()
+    local pick = GlyphicDB and GlyphicDB.locale
+    if type(pick) == "string" and pick ~= "auto" and knownLocale(pick) then return pick end
+    return ns.ClientLocale()
+end
+
+-- The language in force since ADDON_LOADED: the interface, and the content
+-- (walkups, Audible Phrases, accents) wherever that language has its own.
+ns.activeLocale = "enUS"
+function ns.ActiveLocale() return ns.activeLocale end
+
+-- For text the game reads from globals (key binding labels): run now, in
+-- English, and again whenever a language is applied.
+local afterLocale = {}
+function ns.AfterLocale(fn)
+    afterLocale[#afterLocale + 1] = fn
+    fn()
+end
+
+function ns.ApplyLocale(code)
+    for key in pairs(L) do rawset(L, key, nil) end
+    ns.activeLocale = knownLocale(code) and code or "enUS"
+    local build = ns.LocaleBuilders[ns.activeLocale]
+    if build then
+        for key, text in pairs(build()) do
+            if type(text) == "string" and text ~= "" then rawset(L, key, text) end
+        end
+    end
+    for _, fn in ipairs(afterLocale) do fn() end
+end
 
 function ns.RegisterLocale(code, build)
     ns.LocaleBuilders[code] = build
-    local client = GetLocale and GetLocale() or "enUS"
-    if (LOCALE_SHARES[client] or client) ~= code then return end
-    for key, text in pairs(build()) do
-        if type(text) == "string" and text ~= "" then rawset(L, key, text) end
-    end
+end
+
+-- A table of strings written with L[...] at file scope holds English keys.
+-- Relocalize puts each named field (or, with no list, every string value)
+-- into the chosen language once it is applied, remembering the English so a
+-- second application starts from the key again.
+local englishOf = setmetatable({}, { __mode = "k" })
+function ns.Relocalize(t, fields)
+    ns.AfterLocale(function()
+        local saved = englishOf[t] or {}
+        englishOf[t] = saved
+        if fields then
+            for _, f in ipairs(fields) do
+                local key = saved[f] or t[f]
+                if type(key) == "string" then saved[f] = key; t[f] = L[key] end
+            end
+        else
+            for f, v in pairs(t) do
+                local key = saved[f] or v
+                if type(key) == "string" then saved[f] = key; t[f] = L[key] end
+            end
+        end
+    end)
+end
+
+-- Created before any other module's frame, so this ADDON_LOADED handler runs
+-- first and every panel built after it is built in the chosen language.
+if CreateFrame then
+    local localeFrame = CreateFrame("Frame")
+    localeFrame:RegisterEvent("ADDON_LOADED")
+    localeFrame:SetScript("OnEvent", function(_, _, name)
+        if name ~= ADDON then return end
+        ns.ApplyLocale(ns.ChosenLocale())
+    end)
 end
 
 --=========================================================================--

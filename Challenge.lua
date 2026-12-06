@@ -423,6 +423,12 @@ local CHALLENGES = {
     },
 }
 
+ns.Relocalize(HERO_CLASSES)
+for _, def in pairs(CHALLENGES) do
+    ns.Relocalize(def, { "name", "blurb" })
+    for _, tierDef in pairs(def.difficulties) do ns.Relocalize(tierDef, { "label", "blurb" }) end
+end
+
 Challenge.DEFAULT = "stranger"
 Challenge.DEFAULT_DIFFICULTY = "medium"
 
@@ -1116,6 +1122,7 @@ local BROKEN_WHY = {
     motherTongue           = L["the native dialect was changed"],
     ["accent.id"]          = L["the accent was changed"],
 }
+ns.Relocalize(BROKEN_WHY)
 
 -- Eleven channels would be eleven near-identical lines in the table above, and
 -- the fallback ("channels.RAID_WARNING was changed") names a saved-variable

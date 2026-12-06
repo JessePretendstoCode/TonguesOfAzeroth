@@ -2916,10 +2916,12 @@ function Glyphic_Walkup()
 end
 
 BINDING_HEADER_TONGUESOFAZEROTH = "Glyphic"
-BINDING_NAME_TONGUESOFAZEROTH_TOGGLE_IC = L["Speak in character (toggle)"]
-BINDING_NAME_TONGUESOFAZEROTH_NEXT_LANG = L["Next language"]
-BINDING_NAME_TONGUESOFAZEROTH_PREV_LANG = L["Previous language"]
-BINDING_NAME_GLYPHIC_WALKUP = L["Start or continue a walkup"]
+ns.AfterLocale(function()
+    BINDING_NAME_TONGUESOFAZEROTH_TOGGLE_IC = L["Speak in character (toggle)"]
+    BINDING_NAME_TONGUESOFAZEROTH_NEXT_LANG = L["Next language"]
+    BINDING_NAME_TONGUESOFAZEROTH_PREV_LANG = L["Previous language"]
+    BINDING_NAME_GLYPHIC_WALKUP = L["Start or continue a walkup"]
+end)
 
 local setEnabled = ns.SetInCharacter
 

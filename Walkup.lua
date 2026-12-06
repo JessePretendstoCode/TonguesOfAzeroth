@@ -53,6 +53,8 @@ local function since(era)
     return function(text) return { text = text, era = era } end
 end
 local WRATH, CATA, MISTS, LEGION, BFA = since(3), since(4), since(5), since(7), since(8)
+-- For the content files in other languages, which tag their lines the same way.
+Walkup.ERA_TAGS = { WRATH = WRATH, CATA = CATA, MISTS = MISTS, LEGION = LEGION, BFA = BFA }
 
 -- The first beat of every walkup. Each has to lean into whatever statement
 -- follows, so none of them ends mid-clause ("Have you ever noticed...")
@@ -441,8 +443,9 @@ Walkup.RACES = {
     },
 }
 -- The same people under a second token: the race's own name, or a linked form.
-Walkup.RACES.Haranir = Walkup.RACES.Harronir
-Walkup.RACES.Earthen = Walkup.RACES.EarthenDwarf
+-- Race tokens that share another's lines, in every language.
+Walkup.RACE_ALIASES = { Haranir = "Harronir", Earthen = "EarthenDwarf" }
+for alias, race in pairs(Walkup.RACE_ALIASES) do Walkup.RACES[alias] = Walkup.RACES[race] end
 
 -- Keyed by UnitClass's second return, the upper-case class token.
 Walkup.CLASSES = {
@@ -906,13 +909,39 @@ local function playerToken(fn)
     return readable(token)
 end
 
+-- Lead-ins, race, class and pairing lines written in another language, in the
+-- same shape as the English ones above, added in as many calls as suit the
+-- file. A walkup is said whole in one language: a language without its own
+-- set speaks the English one, never a French lead-in into an English thought.
+Walkup.LOCALES = {}
+function Walkup.AddLocale(code, content)
+    if type(content) ~= "table" then return false end
+    local c = Walkup.LOCALES[code] or { LEADINS = {}, RACES = {}, CLASSES = {}, PAIRS = {} }
+    for _, line in ipairs(content.LEADINS or {}) do c.LEADINS[#c.LEADINS + 1] = line end
+    for race, lines in pairs(content.RACES or {}) do c.RACES[race] = lines end
+    for class, lines in pairs(content.CLASSES or {}) do c.CLASSES[class] = lines end
+    for race, byClass in pairs(content.PAIRS or {}) do
+        c.PAIRS[race] = c.PAIRS[race] or {}
+        for class, lines in pairs(byClass) do c.PAIRS[race][class] = lines end
+    end
+    for alias, race in pairs(Walkup.RACE_ALIASES) do c.RACES[alias] = c.RACES[race] end
+    Walkup.LOCALES[code] = c
+    return true
+end
+
+function Walkup.Content()
+    local code = ns.ActiveLocale and ns.ActiveLocale() or "enUS"
+    return Walkup.LOCALES[code] or Walkup
+end
+
 -- The race, class and pairing lines your character can draw on in the chosen
 -- era; any may be nil.
 function Walkup.Pools()
     local race, class = playerToken(UnitRace) or "", playerToken(UnitClass) or ""
-    local byClass = Walkup.PAIRS[race]
+    local c = Walkup.Content()
+    local byClass = c.PAIRS[race]
     local era = Walkup.Era()
-    return inEra(Walkup.RACES[race], era), inEra(Walkup.CLASSES[class], era),
+    return inEra(c.RACES[race], era), inEra(c.CLASSES[class], era),
         inEra(byClass and byClass[class], era)
 end
 
@@ -972,7 +1001,7 @@ function Walkup.Speak(rand)
             ns.Print(L["there are no walkup lines for your race or class yet."])
             return nil
         end
-        pending = { pick(Walkup.LEADINS, "lead", rand) }
+        pending = { pick(Walkup.Content().LEADINS, "lead", rand) }
         if type(thought) == "table" then
             for i = 1, #thought do pending[#pending + 1] = thought[i] end
         else
@@ -990,6 +1019,7 @@ end
 --=========================================================================--
 local button
 Walkup.START_LABEL, Walkup.CONTINUE_LABEL = L["Start a Walkup"], L["Go on..."]
+ns.Relocalize(Walkup, { "START_LABEL", "CONTINUE_LABEL" })
 
 local function savePosition()
     local point, _, relPoint, x, y = button:GetPoint()

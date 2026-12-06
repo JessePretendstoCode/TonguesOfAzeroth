@@ -245,6 +245,8 @@ function Profile.Export()
         when = (date and date("%Y-%m-%d %H:%M")) or "",
         db = deepCopy(_G.GlyphicDB or {}),
     }
+    -- Which language the addon is read in belongs to the reader, not the profile.
+    payload.db.locale = nil
 
     local acct = _G.GlyphicAccountDB
     if type(acct) == "table" and type(acct.colors) == "table" then
@@ -335,7 +337,9 @@ function Profile.Apply(parsed)
     end
 
     if type(_G.GlyphicDB) ~= "table" then _G.GlyphicDB = {} end
+    local locale = _G.GlyphicDB.locale
     replaceInPlace(_G.GlyphicDB, parsed.db)
+    _G.GlyphicDB.locale = locale
 
     if type(parsed.colors) == "table" then
         if type(_G.GlyphicAccountDB) ~= "table" then _G.GlyphicAccountDB = {} end

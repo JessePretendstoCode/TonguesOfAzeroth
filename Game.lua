@@ -37,6 +37,7 @@ local DIFFICULTIES = {
     { id = "hard",     name = L["Hard (6)"],      len = 6, pct = 3 },
     { id = "veryhard", name = L["Very Hard (7)"], len = 7, pct = 4 },
 }
+for _, d in ipairs(DIFFICULTIES) do ns.Relocalize(d, { "name" }) end
 local function diffFor(id)
     for i = 1, #DIFFICULTIES do
         if DIFFICULTIES[i].id == id then return DIFFICULTIES[i] end

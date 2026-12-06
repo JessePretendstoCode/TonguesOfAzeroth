@@ -36,7 +36,8 @@ local Compat = ns.Compat
 local Accent = ns.Accent
 local L = ns.L
 
-local SAMPLE = L["The old gods whisper madness into your mind."]
+local SAMPLE
+ns.AfterLocale(function() SAMPLE = L["The old gods whisper madness into your mind."] end)
 
 local CHANNEL_LABELS = {
     SAY           = L["Say"],
@@ -51,12 +52,14 @@ local CHANNEL_LABELS = {
     OFFICER       = L["Officer"],
     CHANNEL       = L["General & Trade Channels"],
 }
+ns.Relocalize(CHANNEL_LABELS)
 
 local DECODE_STYLES = {
     { id = "inline",  name = L["In-line (rewrite the chat line, like WoW)"] },
     { id = "emote",   name = L["Emote (separate yellow * line)"] },
     { id = "whisper", name = L["Whisper (separate purple line)"] },
 }
+for _, row in ipairs(DECODE_STYLES) do ns.Relocalize(row, { "name" }) end
 
 local mainPanel, learnedPanel, accentPanel, customPanel
 local chatPanel
@@ -2037,6 +2040,7 @@ end
 --  rest of the voice is a click away on IC Speech.
 --=========================================================================--
 V.HOME_TABS = { L["What's new"], L["About Glyphic"] }
+ns.Relocalize(V.HOME_TABS)
 
 -- Each tab is a stack of lines down the sheet, built once: a font, the
 -- text, and the gap above it. TRP's changelog shape -- a version in large
@@ -2162,6 +2166,25 @@ function V.BuildHome()
     rule:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -5)
     rule:SetPoint("RIGHT", box, "RIGHT", -14, 0)
 
+    -- Each language is named in itself, so a player who can't read the one
+    -- the interface is in can still find their own.
+    V.homeLocale = Compat.CreateDropdown(box, 140)
+    V.homeLocale:SetPoint("TOPRIGHT", box, "TOPRIGHT", -14, -9)
+    V.homeLocale:SetHeight(22)
+    local localeLabel = box:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
+    localeLabel:SetPoint("RIGHT", V.homeLocale, "LEFT", -8, 0)
+    localeLabel:SetText(L["Addon language"])
+    V.homeLocaleLabel = localeLabel
+    V.homeReload = CreateFrame("Button", nil, box, "UIPanelButtonTemplate")
+    V.homeReload:SetSize(120, 22)
+    V.homeReload:SetPoint("RIGHT", localeLabel, "LEFT", -10, 0)
+    V.homeReload:SetText(L["Reload to apply"])
+    V.homeReload:SetScript("OnClick", function() if ReloadUI then ReloadUI() end end)
+    V.homeLocale.onSelect = function(value)
+        db().locale = value
+        V.RefreshHome()
+    end
+
     V.homeEnable = Compat.CheckRow(box, L["Speak in character"],
         L["Off mutes everything this addon says for you: your chat goes out exactly "
         .. "as typed, with no accent, and audible phrases stay quiet. You still read, "
@@ -2264,12 +2287,29 @@ function V.ShowHomeTab(which)
     if V.homeContent.SetContentHeight then V.homeContent:SetContentHeight(height) end
 end
 
+function V.LocaleItems()
+    local client = ns.ClientLocale()
+    local clientName = client
+    for _, loc in ipairs(ns.LOCALES) do
+        if loc.code == client then clientName = loc.name end
+    end
+    local items = { { text = string.format(L["Auto (%s)"], clientName), value = "auto" } }
+    for _, loc in ipairs(ns.LOCALES) do items[#items + 1] = { text = loc.name, value = loc.code } end
+    return items
+end
+
 function V.RefreshHome()
     if not V.homePanel then return end
     local d = db()
     V.homeEnable:SetChecked(d.inCharacter)
     CH.setLocked(V.homeEnable, CH.lockedBy("inCharacter"))
     V.homeSentence:SetText(V.voiceSentence())
+    V.homeLocale:SetItems(V.LocaleItems())
+    local choice = d.locale or "auto"
+    for _, item in ipairs(V.LocaleItems()) do
+        if item.value == choice then V.homeLocale:SetSelected(item.value, item.text) end
+    end
+    V.homeReload:SetShown(ns.ChosenLocale() ~= ns.ActiveLocale())
     local version = Compat.GetAddOnMetadata(ADDON, "Version")
     V.homeVersion:SetText(version and string.format(L["Version %s"], version) or "")
     V.ShowHomeTab(V.homeTab or 1)
@@ -3680,7 +3720,8 @@ end
 --=========================================================================--
 --  Custom Language builder
 --=========================================================================--
-local CUSTOM_SAMPLE = L["Hello friend, well met on the road"]
+local CUSTOM_SAMPLE
+ns.AfterLocale(function() CUSTOM_SAMPLE = L["Hello friend, well met on the road"] end)
 local CUSTOM_DEFAULTS = {
     onsets = "k, th, v, sh, r, n, m, g, dr, gr",
     nuclei = "a, e, i, o, u, ae, ei",

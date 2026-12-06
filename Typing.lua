@@ -59,7 +59,7 @@ Typing.BACKGROUND_OPTIONS = {
     { value = "none",    text = L["None"] },
 }
 Typing.PLATE_TEXT_OPTIONS = {
-    { value = "words", text = "typing..." },
+    { value = "words", text = L["typing..."] },
     { value = "name",  text = L["Name is typing..."] },
     { value = "dots",  text = L["Dots only"] },
 }
@@ -68,6 +68,9 @@ Typing.COLOR_OPTIONS = {
     { value = "class",  text = L["Class colour"] },
     { value = "custom", text = L["One colour"] },
 }
+for _, list in ipairs({ Typing.SHOW_OPTIONS, Typing.BACKGROUND_OPTIONS, Typing.PLATE_TEXT_OPTIONS, Typing.COLOR_OPTIONS }) do
+    for _, row in ipairs(list) do ns.Relocalize(row, { "text" }) end
+end
 
 -- Every display setting, with its default and the range or choices it takes.
 local SETTINGS = {

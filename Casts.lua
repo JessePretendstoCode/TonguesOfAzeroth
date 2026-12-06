@@ -69,13 +69,34 @@ end
 -- (Rank 4)") never reach us -- UNIT_SPELLCAST_SUCCEEDED hands over an id and
 -- the name we resolve from it carries no rank suffix -- but trailing rank text
 -- is stripped anyway so a key typed by hand or captured on an old client still
--- matches.
+-- matches. A library spell is keyed in English on every client, so a French
+-- "Trait de l'ombre" finds Shadow Bolt's lines and shares its edits.
 function Casts.Key(name)
     if type(name) ~= "string" then return nil end
     name = name:gsub("%s*%b()%s*$", "")
     name = name:gsub("^%s+", ""):gsub("%s+$", "")
     if name == "" then return nil end
-    return name:lower()
+    local key = name:lower()
+    local lib = ns.CastLibrary
+    return lib and lib.Canonical and lib.Canonical(key) or key
+end
+
+-- Phrases saved under a spell's localized name before library spells were
+-- keyed in English move to the English key, unless it already holds some.
+local KEYED = { "spells", "weights", "hidden", "edits", "muted" }
+function Casts.AdoptLocalKeys(map)
+    local c = castDB()
+    if not c then return end
+    for _, field in ipairs(KEYED) do
+        local t = c[field]
+        if type(t) == "table" then
+            for localKey, key in pairs(map) do
+                if t[localKey] ~= nil and t[key] == nil then
+                    t[key], t[localKey] = t[localKey], nil
+                end
+            end
+        end
+    end
 end
 
 -- Display name for a key. Prefers the exact spell name we last saw from the
@@ -659,6 +680,7 @@ Casts.TOKEN_HELP = {
     { token = "%t", desc = L["your target's name"] },
     { token = "\"...\"", desc = L["spoken aloud -- translated into your language"] },
 }
+for _, row in ipairs(Casts.TOKEN_HELP) do ns.Relocalize(row, { "desc" }) end
 
 -- Fill in the %-tokens. Returns nil when the phrase needs something this cast
 -- can't supply (a pet line with no pet out, %t with nothing targeted), so the
@@ -1250,7 +1272,9 @@ end
 -- shows, one for the binding body in Bindings.xml to call. New globals of our
 -- own, not replacements for Blizzard's, so none of this can taint anything.
 _G.BINDING_HEADER_TONGUESOFAZEROTH = "Glyphic"
-_G.BINDING_NAME_TONGUESOFAZEROTH_CASTPHRASES = L["Audible phrases for the spell under the cursor"]
+ns.AfterLocale(function()
+    _G.BINDING_NAME_TONGUESOFAZEROTH_CASTPHRASES = L["Audible phrases for the spell under the cursor"]
+end)
 
 function _G.TonguesOfAzeroth_OpenCastPhrases()
     Casts.OpenUnderMouse()

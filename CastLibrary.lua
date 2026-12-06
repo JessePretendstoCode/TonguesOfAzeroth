@@ -44,8 +44,9 @@
       narration around them do the work.
       * Spells are matched by NAME (see Casts.lua), which is why these are
         written out rather than given as spell ids: one entry covers every rank
-        on Classic and the retail version of the same spell at once. The flip
-        side is that this library only matches an English client.
+        on Classic and the retail version of the same spell at once. Other
+        languages are matched through SPELL_IDS below: re-run
+        tools/make_spellids.lua after adding a spell.
 
     Two or three lines per spell, and no more:
       Every line here ships to everyone, so a spell's set has to suit a grim
@@ -811,19 +812,261 @@ pack('emotes', 'Emotes', 'A line to go with the social emotes.', {
 -- is nothing for a list of bare words to be the key to. Write the line you want
 -- and pin it to one of the game's own recordings.
 
+-- A few ids per spell, all carrying its English name, so a client in another
+-- language can say what it calls the spell. Generated; see the tool.
+--@spellids-begin@  (written by tools/make_spellids.lua -- do not edit by hand)
+local SPELL_IDS = {
+    ["aimed shot"] = { 19434, 27632, 30614 },
+    ["ancestral spirit"] = { 2008, 45608, 89474 },
+    ["anti-magic shell"] = { 31662, 48707, 49088 },
+    ["arcane intellect"] = { 1459, 13326, 36880 },
+    ["army of the dead"] = { 42650, 42651, 45486 },
+    ["avenging wrath"] = { 31884, 43430, 50837 },
+    ["battle shout"] = { 6673, 9128, 24438 },
+    ["bear form"] = { 5487, 7090, 18309 },
+    ["berserker rage"] = { 18499, 111220, 111221 },
+    ["bite"] = { 17253, 37454, 72188 },
+    ["blade dance"] = { 30739, 104994, 104995 },
+    ["blessing of might"] = { 56520, 79977, 93744 },
+    ["blind"] = { 2094, 21060, 34654 },
+    ["blink"] = { 1953, 14514, 21655 },
+    ["blizzard"] = { 8364, 15783, 19099 },
+    ["bloodlust"] = { 6742, 16170, 21049 },
+    ["call pet"] = { 23498, 27639, 45322 },
+    ["cat form"] = { 768, 5759, 27545 },
+    ["chain lightning"] = { 12058, 15117, 15305 },
+    ["chains of ice"] = { 113, 512, 22744 },
+    ["chaos strike"] = { 40741, 41964, 162794 },
+    ["charge"] = { 100, 20508, 22120 },
+    ["claw"] = { 16827, 24187, 31289 },
+    ["conjure refreshment"] = { 42955, 42956, 43988 },
+    ["consecration"] = { 26573, 32773, 33559 },
+    ["cooking"] = { 2550, 3102, 3413 },
+    ["corruption"] = { 172, 13530, 16402 },
+    ["counterspell"] = { 2139, 15122, 19715 },
+    ["create healthstone"] = { 6201, 23517, 34130 },
+    ["death and decay"] = { 37788, 39658, 43265 },
+    ["death coil"] = { 28412, 30500, 30741 },
+    ["death grip"] = { 49575, 49576, 51399 },
+    ["deep breath"] = { 86059, 125030, 353759 },
+    ["devotion aura"] = { 465, 8258, 17232 },
+    ["devour magic"] = { 17012, 19505, 19658 },
+    ["disenchant"] = { 13262, 87067, 101985 },
+    ["disengage"] = { 781, 56446, 57635 },
+    ["dispel magic"] = { 15090, 16908, 17201 },
+    ["divine shield"] = { 642, 13874, 29382 },
+    ["drain life"] = { 12693, 16375, 16414 },
+    ["earth shock"] = { 8042, 13281, 13728 },
+    ["enchanting"] = { 7411, 7412, 7413 },
+    ["entangling roots"] = { 339, 11922, 12747 },
+    ["eviscerate"] = { 15691, 15692, 27611 },
+    ["execute"] = { 5308, 7160, 38959 },
+    ["eye beam"] = { 26134, 32950, 49544 },
+    ["fade"] = { 586, 12685, 20672 },
+    ["far sight"] = { 6196, 150261, 166364 },
+    ["fear"] = { 5782, 12096, 12542 },
+    ["feign death"] = { 5384, 28728, 35571 },
+    ["fel rush"] = { 185117, 185118, 188669 },
+    ["fire breath"] = { 37985, 38309, 59197 },
+    ["fireball"] = { 133, 9053, 9488 },
+    ["first aid"] = { 746, 1159, 3267 },
+    ["fishing"] = { 7620, 7731, 7732 },
+    ["flash heal"] = { 2061, 17137, 17138 },
+    ["fortifying brew"] = { 115203, 120954, 122498 },
+    ["freezing trap"] = { 27753, 3355, 31933 },
+    ["frostbolt"] = { 116, 9672, 11538 },
+    ["ghost wolf"] = { 2645, 45528, 47133 },
+    ["glide"] = { 131347, 196353, 197130 },
+    ["growl"] = { 2649, 6795, 31334 },
+    ["hammer of justice"] = { 853, 13005, 32416 },
+    ["hand of protection"] = { 66009, 87772, 150630 },
+    ["healing touch"] = { 11431, 20790, 23381 },
+    ["healing wave"] = { 11986, 12491, 12492 },
+    ["health funnel"] = { 755, 16569, 40671 },
+    ["hearthstone"] = { 8690, 54318, 131128 },
+    ["hellfire"] = { 1949, 5857, 30859 },
+    ["herb gathering"] = { 2366, 2368, 2369 },
+    ["heroic throw"] = { 57755, 134967, 174529 },
+    ["heroism"] = { 23682, 23689, 32182 },
+    ["hibernate"] = { 2637, 84868, 201431 },
+    ["hover"] = { 11010, 17131, 138092 },
+    ["hunter's mark"] = { 1130, 31615, 56303 },
+    ["ice block"] = { 27619, 36911, 41590 },
+    ["immolate"] = { 348, 8981, 9034 },
+    ["imprison"] = { 144563, 202614, 202619 },
+    ["innervate"] = { 29166, 173565 },
+    ["intercept"] = { 27577, 27826, 20615 },
+    ["intimidating shout"] = { 5246, 65930, 65931 },
+    ["judgement"] = { 343122, 1313375, 1313480 },
+    ["kidney shot"] = { 408, 27615, 30621 },
+    ["lay on hands"] = { 633, 9257, 17233 },
+    ["legacy of the emperor"] = { 125560 },
+    ["levitate"] = { 1706, 27986, 31704 },
+    ["lightning bolt"] = { 8246, 9532, 12167 },
+    ["living flame"] = { 64712, 101320, 101321 },
+    ["mark of the wild"] = { 1126, 24752, 79833 },
+    ["mend pet"] = { 136, 33976, 213690 },
+    ["metamorphosis"] = { 36298, 37673, 37768 },
+    ["mind blast"] = { 8092, 13860, 15587 },
+    ["mind control"] = { 605, 15690, 36797 },
+    ["mind freeze"] = { 47528, 53550, 173047 },
+    ["mining"] = { 2575, 2576, 3564 },
+    ["misdirection"] = { 34477, 35079, 463155 },
+    ["moonfire"] = { 8921, 15798, 20690 },
+    ["multi-shot"] = { 2643, 14443, 18651 },
+    ["path of frost"] = { 3714, 60068, 61081 },
+    ["pick pocket"] = { 921, 88217, 168819 },
+    ["polymorph"] = { 118, 13323, 14621 },
+    ["power word: shield"] = { 17, 11647, 11835 },
+    ["provoke"] = { 115546, 116189, 118635 },
+    ["psychic scream"] = { 8122, 13704, 22884 },
+    ["pyroblast"] = { 11366, 17273, 17274 },
+    ["raise dead"] = { 17473, 17475, 17476 },
+    ["rebirth"] = { 20484, 34342, 35369 },
+    ["redemption"] = { 7328, 39794, 157199 },
+    ["renew"] = { 139, 8362, 11640 },
+    ["rescue"] = { 187558, 188842, 190238 },
+    ["resurrection"] = { 2006, 24173, 35599 },
+    ["resuscitate"] = { 50662, 115178, 124546 },
+    ["revive pet"] = { 982, 157863, 284279 },
+    ["ritual of summoning"] = { 698, 7720, 32899 },
+    ["roll"] = { 107427, 109131, 109132 },
+    ["sap"] = { 6770, 30980, 73154 },
+    ["shadow bolt"] = { 686, 7617, 7619 },
+    ["shadow word: pain"] = { 589, 11639, 15654 },
+    ["shadowstep"] = { 36554, 36563, 41176 },
+    ["shield wall"] = { 871, 15062, 29390 },
+    ["skinning"] = { 8613, 8617, 8618 },
+    ["slow fall"] = { 130, 12438, 50085 },
+    ["soulstone"] = { 6203, 20707, 201060 },
+    ["spectral sight"] = { 188501, 199461, 199490 },
+    ["spell lock"] = { 19647, 30849, 119910 },
+    ["spinning crane kick"] = { 101546, 107270, 114687 },
+    ["sprint"] = { 2983, 32720, 48594 },
+    ["stealth"] = { 1784, 8822, 30831 },
+    ["suffering"] = { 17735, 50330, 109959 },
+    ["summon felhunter"] = { 691, 8176, 8712 },
+    ["summon imp"] = { 688, 11939, 30066 },
+    ["summon voidwalker"] = { 697, 7728, 9221 },
+    ["taunt"] = { 355, 26281, 29060 },
+    ["thunder clap"] = { 6343, 57832, 60019 },
+    ["time spiral"] = { 374968, 375226, 375229 },
+    ["torment"] = { 54526, 99253, 99254 },
+    ["touch of death"] = { 3108, 54236, 115080 },
+    ["transcendence"] = { 101643, 282016, 282017 },
+    ["travel form"] = { 783, 32447, 96562 },
+    ["vanish"] = { 1856, 11327, 24223 },
+    ["verdant embrace"] = { 257444, 360995, 361195 },
+    ["victory rush"] = { 34428, 118779, 122979 },
+    ["water walking"] = { 546, 11319, 73887 },
+}
+--@spellids-end@
+CastLibrary.SPELL_IDS = SPELL_IDS
+
+-- What this client calls each library spell, folded the way Casts.Key folds a
+-- name. Built on first use; a client that can't name a spell yet is asked
+-- again a little later rather than leaving it unmatched for the session.
+local fromLocal, localDisplay, complete, builtAt = {}, {}, false, nil
+local function buildLocalNames()
+    local now = GetTime and GetTime() or 0
+    if complete or (builtAt and now - builtAt < 5) then return end
+    builtAt = now
+    local nameOf = ns.Compat and ns.Compat.GetSpellInfo
+    if not nameOf then return end
+    complete = true
+    for key, ids in pairs(SPELL_IDS) do
+        local found
+        for _, id in ipairs(ids) do
+            local ok, n = pcall(nameOf, id)
+            if ok and type(n) == "string" and n ~= "" then found = n; break end
+        end
+        if found then
+            localDisplay[key] = found
+            local folded = found:lower()
+            if folded ~= key and not byKey[folded] then fromLocal[folded] = key end
+        else
+            complete = false
+        end
+    end
+    if next(fromLocal) and ns.Casts and ns.Casts.AdoptLocalKeys then
+        ns.Casts.AdoptLocalKeys(fromLocal)
+    end
+end
+
+-- The library's own key for a folded spell name: the English one for what the
+-- client calls a library spell in its language, anything else unchanged.
+function CastLibrary.Canonical(folded)
+    if not folded then return nil end
+    if byKey[folded] then return folded end
+    buildLocalNames()
+    return fromLocal[folded] or folded
+end
+
 function CastLibrary.GetPacks()
     return PACKS
 end
 
 function CastLibrary.DisplayName(key)
     local rec = byKey[key]
-    return rec and rec.display or nil
+    if not rec then return nil end
+    buildLocalNames()
+    return localDisplay[key] or rec.display
+end
+
+-- Lines written in another language, in the same pack format and under the
+-- same English spell names, so the spell keys, the packs that enable a line
+-- and the pins and weights addressed by its text all work unchanged. Where
+-- Glyphic is in a language with lines of its own, only those are spoken;
+-- where it is in one without, the English packs are.
+local LOCALES = {}
+function CastLibrary.AddLocale(code, packs)
+    local loc = LOCALES[code] or { packs = {}, byKey = {} }
+    for _, p in ipairs(packs) do
+        loc.packs[p.id] = { name = p.name, note = p.note }
+        for _, entry in ipairs(p.spells or {}) do
+            local key = entry[1]:lower()
+            local rec = loc.byKey[key]
+            if not rec then
+                rec = { entries = {} }
+                loc.byKey[key] = rec
+            end
+            local lines = {}
+            for i = 2, #entry do lines[#lines + 1] = entry[i] end
+            addLines(rec.entries, p.id, lines)
+        end
+    end
+    LOCALES[code] = loc
+    return loc
+end
+
+local function localeContent()
+    return LOCALES[ns.ActiveLocale and ns.ActiveLocale() or "enUS"]
+end
+
+-- The lines GetPhrases would draw on for a key, before pack filtering.
+local function recordFor(key)
+    local loc = localeContent()
+    if loc then return loc.byKey[key] end
+    return byKey[key]
+end
+CastLibrary.RecordFor = recordFor
+
+if ns.AfterLocale then
+    for _, p in ipairs(PACKS) do p.englishName, p.englishNote = p.name, p.note end
+    ns.AfterLocale(function()
+        local loc = localeContent()
+        for _, p in ipairs(PACKS) do
+            local own = loc and loc.packs[p.id]
+            p.name = own and own.name or p.englishName
+            p.note = own and own.note or p.englishNote
+        end
+    end)
 end
 
 -- Phrases for a spell from every pack the player has opted into.
 function CastLibrary.GetPhrases(key)
     local out = {}
-    local rec = key and byKey[key]
+    local rec = key and byKey[key] and recordFor(key)
     if not rec then return out end
     local Casts = ns.Casts
     if not Casts then return out end
