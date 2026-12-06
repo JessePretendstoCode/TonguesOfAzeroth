@@ -2,13 +2,13 @@
 -- edit the changelog and re-run the tool.
 local _, ns = ...
 ns.WhatsNew = {
-    { title = "Changelog: 0.6.8", groups = {
+    { title = "Changelog: 0.6.8.1", groups = {
         { name = "Added", entries = {
-            { text = "See when nearby Glyphic users are typing, in a floating list or above their nameplates, with its own Typing Indicator settings page." },
-            { text = "OruSkyes joins the contributors on the About tab, for suggesting Reserved Words." },
+            { text = "Choose Glyphic's language on the home page: English, French, German, Spanish or Italian. Translations are a work in progress." },
+            { text = "In French, your walkups, Audible Phrases, accents and the Language Trainer's hidden words are French too." },
         } },
-        { name = "Changed", entries = {
-            { text = "The walkup button opens with a lead-in like \"You know...\", then says the thought on your next click; right-click leaves it unfinished." },
+        { name = "Improved", entries = {
+            { text = "Shipped Audible Phrases now recognise their spells on French, German, Spanish and Italian game clients." },
         } },
     } },
 }
