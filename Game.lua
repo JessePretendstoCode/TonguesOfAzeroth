@@ -149,6 +149,32 @@ for len, list in pairs(RAW) do
 end
 local TOTAL5 = #WORDS_BY_LEN[5]   -- used to seed fluency for pre-points saves
 
+-- Hidden words in the addon's language, from Content/<code>/TrainerWords.lua.
+-- Letters are compared with their accents taken off, on the word and on the
+-- guess alike, so a word keeps its accents in the reveal and costs nothing to
+-- type. A word's length is counted after that, so "oeuvre" from "œuvre" is six.
+local LOCALE_WORDS = {}
+local ACCENT_FOLD = {
+    ["à"] = "a", ["á"] = "a", ["â"] = "a", ["ä"] = "a", ["ã"] = "a",
+    ["ç"] = "c", ["è"] = "e", ["é"] = "e", ["ê"] = "e", ["ë"] = "e",
+    ["ì"] = "i", ["í"] = "i", ["î"] = "i", ["ï"] = "i", ["ñ"] = "n",
+    ["ò"] = "o", ["ó"] = "o", ["ô"] = "o", ["ö"] = "o", ["õ"] = "o",
+    ["ù"] = "u", ["ú"] = "u", ["û"] = "u", ["ü"] = "u", ["ÿ"] = "y",
+    ["ß"] = "ss", ["œ"] = "oe", ["æ"] = "ae",
+}
+local function foldLetters(s)
+    s = ((ns.Text and ns.Text.Lower) or string.lower)(s or "")
+    return (s:gsub("[\195\197][\128-\191]", function(c) return ACCENT_FOLD[c] or "" end))
+end
+local function guessLetters(s)
+    return (string.upper(foldLetters(s)):gsub("[^A-Z]", ""))
+end
+
+local function wordPools()
+    local code = ns.ActiveLocale and ns.ActiveLocale()
+    return LOCALE_WORDS[code], code
+end
+
 -- Tile colors: {r, g, b, a}.
 local COLORS = {
     empty  = { 0.10, 0.10, 0.13, 0.90 },
@@ -166,8 +192,8 @@ local payoutSlider, payoutLabel, payoutSyncing
 local built = false
 local wordLen = 5
 
--- Round state.
-local target, clue, langId, row, over
+-- Round state. `answer` is the word as written, `target` its letters.
+local target, answer, clue, langId, row, over
 
 -- Forward declarations.
 local newRound, updateStats, submitGuess, fillCurrentRow, applyLength, setDifficulty
@@ -252,6 +278,22 @@ end
 -- Exposed so the settings UI can show each language's rank/progress too.
 ns.Trainer = ns.Trainer or {}
 ns.Trainer.GetProgress = progressFor
+
+-- raw = { [4] = { "word", ... }, ... }. A word whose letters do not come to
+-- its list's length is dropped, as the English ones are.
+function ns.Trainer.AddWords(code, raw)
+    local byLen = {}
+    for len, list in pairs(raw or {}) do
+        local t = {}
+        for i = 1, #list do
+            if #guessLetters(list[i]) == len then t[#t + 1] = list[i] end
+        end
+        if #t > 0 then byLen[len] = t end
+    end
+    LOCALE_WORDS[code] = byLen
+end
+ns.Trainer.GuessLetters = guessLetters
+ns.Trainer.WordPools = function(code) return LOCALE_WORDS[code] or WORDS_BY_LEN end
 function ns.Trainer.GetRank(frac)
     local r = rankFor(frac)
     return r.name, r.color
@@ -420,8 +462,7 @@ end
 
 function fillCurrentRow(text)
     if over or not row or not built then return end
-    local g = string.upper(text or "")
-    g = g:gsub("[^A-Z]", "")
+    local g = guessLetters(text)
     for c = 1, wordLen do
         local ch = g:sub(c, c)
         if ch ~= "" then
@@ -436,12 +477,15 @@ function newRound()
     local d = DB()
     langId = d.lang
 
-    local pool = WORDS_BY_LEN[wordLen] or WORDS_BY_LEN[5]
+    local localWords = wordPools()
+    local pool = (localWords and localWords[wordLen]) or WORDS_BY_LEN[wordLen] or WORDS_BY_LEN[5]
+    if localWords and not localWords[wordLen] then localWords = nil end
     local w
     repeat w = pool[math.random(#pool)] until w ~= d.lastWord or #pool == 1
     d.lastWord = w
 
-    target = string.upper(w)
+    target = guessLetters(w)
+    answer = ((ns.Text and ns.Text.Upper) or string.upper)(w)
     clue = string.upper(Language.TranslateText(w, 100, langId) or w)
     row = 1
     over = false
@@ -449,7 +493,9 @@ function newRound()
     clearGrid()
     clueLabel:SetText(string.format(L["Decipher this |cffffd200%s|r word:"], langName()))
     clueText:SetText(clue)
-    statusText:SetText(string.format(L["Guess the %d-letter word in %d tries."], wordLen, MAX_GUESSES))
+    statusText:SetText(string.format(localWords
+        and L["Guess the %d-letter word in %d tries, without accents."]
+        or L["Guess the %d-letter word in %d tries."], wordLen, MAX_GUESSES))
     if input then
         input:SetText("")
         input:SetFocus()
@@ -459,8 +505,7 @@ end
 
 function submitGuess()
     if over or not built then return end
-    local g = string.upper(input:GetText() or "")
-    g = g:gsub("[^A-Z]", "")
+    local g = guessLetters(input:GetText())
     if #g ~= wordLen then
         statusText:SetText(string.format(L["|cffff8800Enter a %d-letter word.|r"], wordLen))
         return
@@ -493,14 +538,14 @@ function submitGuess()
             gain < 0.01
                 and L["|cff33ff33Solved!|r  |cffffd200%s|r = |cffffffff%s|r   |cff88ff88+%.2f%% fluency|r (streak %d)"]
                 or L["|cff33ff33Solved!|r  |cffffd200%s|r = |cffffffff%s|r   |cff88ff88+%.1f%% fluency|r (streak %d)"],
-            clue, target, gain * 100, d.streak))
+            clue, answer, gain * 100, d.streak))
         over = true
         input:SetText("")
         input:ClearFocus()
     elseif row >= MAX_GUESSES then
         d.played = d.played + 1
         d.streak = 0
-        statusText:SetText(string.format(L["|cffff5555Out of tries.|r  |cffffd200%s|r = |cffffffff%s|r"], clue, target))
+        statusText:SetText(string.format(L["|cffff5555Out of tries.|r  |cffffd200%s|r = |cffffffff%s|r"], clue, answer))
         over = true
         input:SetText("")
         input:ClearFocus()
@@ -520,7 +565,7 @@ local function revealAnswer()
     d.played = d.played + 1
     d.streak = 0
     for c = 1, wordLen do setTile(row, c, target:sub(c, c), "green") end
-    statusText:SetText(string.format(L["|cffff5555Revealed.|r  |cffffd200%s|r = |cffffffff%s|r"], clue, target))
+    statusText:SetText(string.format(L["|cffff5555Revealed.|r  |cffffd200%s|r = |cffffffff%s|r"], clue, answer))
     over = true
     if input then
         input:SetText("")
@@ -734,7 +779,8 @@ local function build()
         .. "|cffe0c040Yellow|r: right letter, wrong spot.\n"
         .. "|cff999999Gray|r: not in the word.\n\n"
         .. "Harder words and longer streaks earn more fluency. Reveal gives up, "
-        .. "and resets the streak."])
+        .. "and resets the streak."]
+        .. (wordPools() and ("\n\n" .. L["The hidden words are in the addon's language. Accented letters are not counted: type every letter without its accent."]) or ""))
     Compat.Tuck(f, hint, clueLabel)
     f.pageInfo = L["Guess a word of the tongue you are learning, one letter "
         .. "at a time, and each solve raises your fluency in it. The colours "

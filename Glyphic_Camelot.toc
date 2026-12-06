@@ -48,3 +48,4 @@ UI.lua
 Content\frFR\Walkups.lua
 Content\frFR\Phrases.lua
 Content\frFR\Accents.lua
+Content\frFR\TrainerWords.lua
