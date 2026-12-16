@@ -49,3 +49,15 @@ Content\frFR\Walkups.lua
 Content\frFR\Phrases.lua
 Content\frFR\Accents.lua
 Content\frFR\TrainerWords.lua
+Content\deDE\Walkups.lua
+Content\deDE\Phrases.lua
+Content\deDE\Accents.lua
+Content\deDE\TrainerWords.lua
+Content\esES\Walkups.lua
+Content\esES\Phrases.lua
+Content\esES\Accents.lua
+Content\esES\TrainerWords.lua
+Content\itIT\Walkups.lua
+Content\itIT\Phrases.lua
+Content\itIT\Accents.lua
+Content\itIT\TrainerWords.lua

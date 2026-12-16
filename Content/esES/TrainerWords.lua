@@ -1,0 +1,68 @@
+-- Hidden words for the Language Trainer when Glyphic speaks Spanish. Written
+-- with their accents: the trainer compares letters without them, and a word's
+-- length is counted that way.
+local _, ns = ...
+if not (ns.Trainer and ns.Trainer.AddWords) then return end
+
+ns.Trainer.AddWords("esES", {
+    [4] = {
+        "agua", "aire", "alma", "amor", "arco", "arma", "asno", "bala", "baño", "baúl",
+        "boca", "bota", "búho", "cabo", "café", "cama", "capa", "cara", "caña", "caza",
+        "cena", "copa", "coro", "cruz", "daga", "dama", "dedo", "dios", "duna", "elfo",
+        "faro", "fama", "foca", "fosa", "frío", "gato", "gema", "gota", "gris", "hada",
+        "hija", "hijo", "hilo", "hoja", "hora", "humo", "isla", "jade", "jefe", "joya",
+        "lado", "lago", "lana", "lazo", "leña", "león", "lobo", "lodo", "loro", "lujo",
+        "luna", "mago", "maíz", "mano", "mapa", "mazo", "mesa", "miel", "mina", "mito",
+        "moda", "mono", "mula", "muro", "nave", "nido", "niño", "nota", "nube", "nudo",
+        "nuez", "obra", "odio", "ogro", "olla", "onda", "orco", "pala", "palo", "país",
+        "pato", "pavo", "pelo", "pena", "pera", "piel", "pino", "pozo", "puño", "raíz",
+        "rama", "rana", "rata", "rayo", "risa", "rito", "roca", "ropa", "rosa", "rubí",
+        "runa", "ruta", "saco", "sala", "sapo", "seda", "seta", "sopa", "taza", "tela",
+        "tiro", "tono", "toro", "vaca", "vaso", "vela", "vena", "vida", "vino",
+    },
+    [5] = {
+        "acero", "altar", "ancla", "árbol", "arena", "aroma", "avena", "barba", "barca", "barco",
+        "bardo", "bolsa", "brisa", "broma", "bruja", "bruma", "cabra", "cáliz", "campo", "canto",
+        "carne", "carro", "carta", "casco", "cerdo", "cetro", "cielo", "cisne", "clavo", "cobre",
+        "cofre", "conde", "corte", "costa", "choza", "cueva", "cuero", "danza", "diosa", "duelo",
+        "duque", "enano", "espía", "fiera", "flora", "forja", "fruta", "fuego", "garra", "gesta",
+        "gnomo", "golpe", "grano", "grito", "hacha", "héroe", "hielo", "horno", "hueso", "ídolo",
+        "jarra", "jaula", "lanza", "lápiz", "libro", "llama", "llave", "lucha", "magia", "malla",
+        "manto", "marea", "metal", "miedo", "monje", "monte", "mosca", "mundo", "nieve", "noble",
+        "noche", "norte", "oasis", "otoño", "oveja", "pacto", "padre", "papel", "perla", "plata",
+        "playa", "plaza", "pluma", "poema", "poeta", "prado", "queso", "reina", "reloj", "roble",
+        "rueda", "ruina", "sabio", "sable", "salto", "selva", "sello", "señal", "silla", "sueño",
+        "suelo", "tabla", "tarde", "techo", "tigre", "tinta", "torre", "trigo", "tribu", "trono",
+        "tumba", "valle", "verde", "viaje", "vigía", "villa", "yelmo", "zorro",
+    },
+    [6] = {
+        "abadía", "abismo", "abuelo", "águila", "alarma", "ánfora", "anillo", "armada", "arroyo", "asedio",
+        "barril", "bastón", "blasón", "bodega", "bosque", "bóveda", "búfalo", "cabaña", "cabeza", "cadena",
+        "carbón", "cebada", "ceniza", "cereza", "ciudad", "cocina", "collar", "conejo", "corona", "cráneo",
+        "cuerda", "cuerno", "cuervo", "diablo", "dragón", "enigma", "ermita", "escoba", "escudo", "espada",
+        "espejo", "fábula", "flecha", "fogata", "frasco", "fuente", "fuerza", "ganado", "gloria", "granja",
+        "grieta", "grifón", "guante", "guerra", "halcón", "harina", "hierba", "hierro", "huerto", "jabalí",
+        "jardín", "jinete", "juglar", "ladrón", "laguna", "látigo", "legado", "lienzo", "lluvia", "madera",
+        "maleza", "manada", "marfil", "médico", "misión", "molino", "moneda", "morada", "muerte", "nómada",
+        "océano", "oficio", "orilla", "pájaro", "paloma", "pastor", "pecado", "perdón", "piedra", "pincel",
+        "pirata", "planta", "poción", "posada", "puente", "puerta", "pueblo", "rebaño", "relato", "salmón",
+        "sangre", "sastre", "sierra", "sirena", "sombra", "sótano", "tambor", "tejado", "templo", "tesoro",
+        "tienda", "tierra", "tijera", "trampa", "trébol", "tregua", "trueno", "túnica", "vasija", "venado",
+        "veneno", "verano", "verdad", "viento", "volcán", "yunque", "zafiro", "zapato",
+    },
+    [7] = {
+        "abanico", "alcalde", "amuleto", "anciano", "arcilla", "armería", "arquero", "ballena", "bálsamo", "bandera",
+        "bandido", "barbero", "barrica", "bastión", "batalla", "bellota", "botella", "brebaje", "brújula", "caballo",
+        "cadáver", "caldero", "campana", "candado", "cántaro", "capilla", "capitán", "caverna", "cazador", "cebolla",
+        "centeno", "colmena", "corazón", "cordero", "cosecha", "cristal", "cuartel", "cuchara", "culebra", "demonio",
+        "destino", "emblema", "enemigo", "espuela", "establo", "estatua", "fortuna", "gallina", "gigante", "glaciar",
+        "granada", "granero", "guardia", "hechizo", "heraldo", "herrero", "hidalgo", "hoguera", "hormiga", "huésped",
+        "iglesia", "juguete", "lagarto", "lamento", "lechuza", "leñador", "leyenda", "lingote", "llanura", "maestro",
+        "manzana", "marisma", "medalla", "mendigo", "mercado", "milagro", "mineral", "mochila", "monarca", "montaña",
+        "muralla", "naranja", "nobleza", "ofrenda", "oración", "oráculo", "orgullo", "paladín", "palacio", "pantano",
+        "paraíso", "pescado", "pintura", "plumaje", "pólvora", "pradera", "quimera", "refugio", "reinado", "remedio",
+        "rescate", "retrato", "riqueza", "rodilla", "semilla", "sendero", "silbato", "soldado", "susurro", "taberna",
+        "tablero", "tejedor", "tintero", "tortuga", "tributo", "vampiro", "vasallo", "ventana", "vestido", "viajero",
+        "vigilia", "vinagre", "vínculo",
+    },
+})
