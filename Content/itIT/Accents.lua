@@ -22,7 +22,7 @@ local DIALECTS = {
                 casa = "cà", oggi = "incö", adesso = "adès", ora = "adès", ancora = "amò",
                 dove = "indóe", quando = "quand", bello = "bèl", bella = "bèla",
                 buono = "bù", buona = "bùna", molto = "tant", fratello = "fradèl",
-                anche = "pò a", così = "isé",
+                anche = "pò a", ["così"] = "isé",
             },
             [45] = {
                 soldi = "danée", denaro = "danée", lavoro = "laurà", lavorare = "laurà",
