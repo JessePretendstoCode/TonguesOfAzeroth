@@ -246,7 +246,7 @@ local DIALECTS = {
                 ist = "is", auch = "ook", kein = "keen", keine = "keene",
                 klein = "lütt", kleine = "lütte", kinder = "Kinner", leute = "Lüüd",
                 heute = "hüüt", glaube = "glööv", gut = "goot", wir = "wi",
-                gehen = "gahn", verrückt = "tüdelig", reden = "schnacken", redest = "schnackst",
+                gehen = "gahn", ["verrückt"] = "tüdelig", reden = "schnacken", redest = "schnackst",
                 sprechen = "schnacken", links = "backbord", rechts = "steuerbord",
                 bald = "glieks", schnell = "fix", wirklich = "würklich",
             },
