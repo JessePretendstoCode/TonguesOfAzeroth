@@ -3,6 +3,11 @@
 All notable changes to Glyphic are documented here. The addon was called
 Tongues of Azeroth before 0.5.3.
 
+## [0.6.8.3]
+- **Fixed:** unticking the Emote channel under Chat Channels now stops your accent on emotes too.
+- **Fixed:** Audible Phrases no longer speak your language inside an instance while Glyphic says translation is paused there.
+- **Fixed:** the Old God whispers only play once you're fully fluent in Shath'yar.
+
 ## [0.6.8.2]
 - **New:** in German, Spanish and Italian, your walkups, Audible Phrases, accents and the Language Trainer's hidden words are in that language too.
 
