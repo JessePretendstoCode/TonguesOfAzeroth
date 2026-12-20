@@ -1531,8 +1531,9 @@ function ns.EncodeSpeech(text, live)
     -- A native dialect that has drained to nothing is not a reason to translate.
     -- It counts here only while it still covers a word, or a Mythic run that had
     -- reached full local fluency would keep taking this branch to be told there
-    -- was nothing in it.
-    if db.inCharacter and (strength > 0
+    -- was nothing in it. Paused in an instance, as typed chat is; the accent
+    -- below still runs, since nobody needs to decode it.
+    if db.inCharacter and not instanceSuppressed and (strength > 0
         or (motherTongue() ~= nil and motherStrength() > 0)) then
         local marked, marks, meta = Language.TranslateMarked(text, strength, langId,
             motherTongue(), motherStrength(), carrierTongue(), db.keepWords)

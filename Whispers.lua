@@ -42,11 +42,13 @@ local nextInterval = BASE_INTERVAL + math.random(-INTERVAL_JITTER, INTERVAL_JITT
 -- whatever a new character speaks.
 local OLD_GOD = "oldgod"
 
+-- Fluent means the fluency you speak at, not db.strength: that is the retired
+-- manual slider, which nothing updates, so it read 100 for a beginner.
 local function isOldGodMode()
     if not GlyphicDB then return false end
-    return GlyphicDB.inCharacter
-        and GlyphicDB.language == OLD_GOD
-        and GlyphicDB.strength == 100
+    if not (GlyphicDB.inCharacter and GlyphicDB.language == OLD_GOD) then return false end
+    local strength = ns.GetSpeakingStrength and ns.GetSpeakingStrength() or GlyphicDB.strength
+    return strength == 100
 end
 
 -- The module's only surface. It exists so the trigger can be asserted: the
