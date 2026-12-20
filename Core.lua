@@ -1217,12 +1217,13 @@ end
 -- Is an accent selected, and does it apply on this channel? Gated by the same
 -- in-character switch and the same channel list as the tongue, because they are
 -- two halves of one voice. Emotes (/e and inline *actions*) narrate an action
--- rather than speak, so they keep their own opt-in.
+-- rather than speak, so they also need the Accents page's own opt-in -- on top
+-- of the channel list, never instead of it: unticking Emote has to stop both.
 local function accentAppliesTo(channelKey)
     local db = GlyphicDB
     if not (ns.Accent and db and db.inCharacter and db.accent) then return false end
     if db.accent.id == ns.Accent.NONE then return false end
-    if channelKey == "EMOTE" then return db.accent.emotes and true or false end
+    if channelKey == "EMOTE" and not db.accent.emotes then return false end
     return ns.IsChannelEnabled(channelKey) and true or false
 end
 
