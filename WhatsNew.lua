@@ -2,11 +2,9 @@
 -- edit the changelog and re-run the tool.
 local _, ns = ...
 ns.WhatsNew = {
-    { title = "Changelog: 0.6.8.3", groups = {
+    { title = "Changelog: 0.6.8.4", groups = {
         { name = "Fixed", entries = {
-            { text = "Unticking the Emote channel under Chat Channels now stops your accent on emotes too." },
-            { text = "Audible Phrases no longer speak your language inside an instance while Glyphic says translation is paused there." },
-            { text = "The Old God whispers only play once you're fully fluent in Shath'yar." },
+            { text = "The Lua errors some players saw on login, from the German and Italian accents." },
         } },
     } },
 }

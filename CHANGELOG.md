@@ -3,6 +3,9 @@
 All notable changes to Glyphic are documented here. The addon was called
 Tongues of Azeroth before 0.5.3.
 
+## [0.6.8.4]
+- **Fixed:** the Lua errors some players saw on login, from the German and Italian accents.
+
 ## [0.6.8.3]
 - **Fixed:** unticking the Emote channel under Chat Channels now stops your accent on emotes too.
 - **Fixed:** Audible Phrases no longer speak your language inside an instance while Glyphic says translation is paused there.
