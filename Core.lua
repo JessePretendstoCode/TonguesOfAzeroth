@@ -945,6 +945,26 @@ local function carrierTongue()
 end
 ns.CarrierTongue = carrierTongue
 
+-- Is a line going out in one of the game's own languages other than the
+-- character's default -- Dwarvish picked in the chat language menu, say?
+-- `language` is what the chat box or SendChatMessage carries: Blizzard's
+-- language id, or its name on older clients. Unknown reads as the default.
+function ns.InGameTongue(language)
+    if language == nil or (issecretvalue and issecretvalue(language)) then return false end
+    if type(GetDefaultLanguage) ~= "function" then return false end
+    local ok, name, id = pcall(GetDefaultLanguage)
+    if not ok then return false end
+    if type(language) == "string" then
+        if language == "" then return false end
+        language = tonumber(language) or language
+    end
+    if type(language) == "number" then
+        return language ~= 0 and type(id) == "number" and language ~= id
+    end
+    return type(language) == "string" and type(name) == "string"
+        and language:lower() ~= name:lower()
+end
+
 -- Does speaking this tongue come out as plain English for this character?
 -- None always, and the carrier or a dialect of it; see TranslateMarked.
 function ns.SpeaksPlain(langId)
@@ -1287,13 +1307,16 @@ function ns.IsOOCChannel(channel)
     return ns.IsOOCChannelName(name)
 end
 
-local function transformOutgoing(msg, sendType, channel)
+local function transformOutgoing(msg, sendType, channel, language)
     if type(msg) ~= "string" or msg == "" then return msg, false end
 
     local db = GlyphicDB
     if not db then return msg, false end
     local channelKey = normalizeChatType(sendType)
     if channelKey == "CHANNEL" and ns.IsOOCChannel(channel) then return msg, false end
+    -- A line in one of the game's own tongues is the game's to garble; it goes
+    -- out as typed, accent and all (db.yieldToGameTongues, Advanced).
+    if db.yieldToGameTongues ~= false and ns.InGameTongue(language) then return msg, false end
     local accentOn = accentAppliesTo(channelKey)
 
     -- Translation is paused inside instances: encoded text is only readable if
@@ -1358,7 +1381,7 @@ local function sendHookBody(msg, chatType, language, channel)
         preSendActive = false
         return orig_SendChatMessage(msg, sendType, language, channel)
     end
-    local outMsg = transformOutgoing(msg, sendType, channel)
+    local outMsg = transformOutgoing(msg, sendType, channel, language)
     return orig_SendChatMessage(outMsg, sendType, language, channel)
 end
 
@@ -1432,11 +1455,18 @@ local function onEditBoxPreSend(_, editBox)
         channel = editBox.GetAttribute and editBox:GetAttribute("channelTarget")
     end
 
-    local out, changed = transformOutgoing(text, chatType, channel)
+    local out, changed = transformOutgoing(text, chatType, channel, ns.EditBoxLanguage(editBox))
     if changed and out ~= text then
         editBox:SetText(out)
         preSendActive = true
     end
+end
+
+-- The language the chat box will send in: languageID on modern clients,
+-- the name on older ones.
+function ns.EditBoxLanguage(editBox)
+    if type(editBox) ~= "table" then return nil end
+    return editBox.languageID or editBox.language
 end
 
 local function registerPreSendHook()
@@ -1465,7 +1495,7 @@ local function registerYapperFilter()
         if type(payload) ~= "table" or type(payload.text) ~= "string" then return end
         if not GlyphicDB then return end
         migrateDB()
-        local out, changed = transformOutgoing(payload.text, payload.chatType, payload.target)
+        local out, changed = transformOutgoing(payload.text, payload.chatType, payload.target, payload.language)
         if changed and out ~= payload.text then
             payload.text = out
             return payload

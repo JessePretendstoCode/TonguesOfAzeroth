@@ -798,6 +798,7 @@ function V.RefreshAdvanced()
         if fluencyCheck.SetEnabled then fluencyCheck:SetEnabled(d.sendTags ~= false) end
     end
     if autoDisableCheck then autoDisableCheck:SetChecked(d.autoDisableInInstances ~= false) end
+    if V.gameTongueCheck then V.gameTongueCheck:SetChecked(d.yieldToGameTongues ~= false) end
     if V.hideTagDropdown then
         local mode = V.HIDE_TAG_LABELS[d.hideTags] and d.hideTags or "off"
         V.hideTagDropdown:SetSelected(mode, V.HIDE_TAG_LABELS[mode])
@@ -2859,8 +2860,18 @@ function V.BuildAdvanced()
         if ns.RefreshInstanceState then ns.RefreshInstanceState() end
     end)
 
+    V.gameTongueCheck = Compat.CheckRow(content, L["Leave the game's own languages alone"],
+        L["When you pick a language other than Common or Orcish in the game's chat "
+        .. "language menu, such as Dwarvish, your line goes out exactly as you typed "
+        .. "it, with no Glyphic language or accent. The game garbles it itself for "
+        .. "anyone who doesn't speak it."])
+    Compat.PlaceRow(V.gameTongueCheck.row, autoDisableCheck.row, content)
+    V.gameTongueCheck:SetScript("OnClick", function(self)
+        db().yieldToGameTongues = self:GetChecked() and true or false
+    end)
+
     local listenHeader = sectionHeader(content, L["When you listen"])
-    listenHeader:SetPoint("TOPLEFT", autoDisableCheck.row, "BOTTOMLEFT", 0, -26)
+    listenHeader:SetPoint("TOPLEFT", V.gameTongueCheck.row, "BOTTOMLEFT", 0, -26)
 
     local DROP_W = 240
     local styleRow = Compat.OptionRow(content, L["Decode display style"],
