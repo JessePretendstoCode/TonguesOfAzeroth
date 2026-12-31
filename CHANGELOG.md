@@ -3,6 +3,9 @@
 All notable changes to Glyphic are documented here. The addon was called
 Tongues of Azeroth before 0.5.3.
 
+## [0.6.8.5]
+- **New:** untick Send the [Language] tag (Advanced) to send your speech without the tag; Glyphic players fluent in the tongue still read it.
+
 ## [0.6.8.4]
 - **Fixed:** the Lua errors some players saw on login, from the German and Italian accents.
 
