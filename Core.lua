@@ -1189,6 +1189,12 @@ local function composedTag(meta, attemptedId)
     return "[" .. table.concat(parts, ", ") .. "] "
 end
 
+-- The tag a line goes out with: none when the speaker has turned it off.
+function ns.OutgoingTag(meta, attemptedId)
+    if GlyphicDB and GlyphicDB.sendTags == false then return "" end
+    return composedTag(meta, attemptedId)
+end
+
 -- Tell everyone what the line means, one tongue at a time.
 --
 -- A single payload cannot express a mixed line: it says "this encoded string
@@ -1318,11 +1324,11 @@ local function transformOutgoing(msg, sendType, channel)
 
             body = fit(Language.RestoreMarked(body, marks))
 
-            -- The tag is always applied: it's the signal receivers use to know
-            -- the line is encoded (and in which tongues) so they can decode it
-            -- without false-positiving on ordinary chat. Deliberately not
-            -- user-configurable; only the fluency adjective prefix is optional.
-            return fit(composedTag(meta, langId) .. body), true
+            -- The tag is how receivers tell which tongues the line is in, for
+            -- colour and for decoding it word by word. A speaker may leave it
+            -- off (db.sendTags); a listener fluent in the tongue still reads
+            -- the line whole through the payload published above.
+            return fit(ns.OutgoingTag(meta, langId) .. body), true
         end
         -- Nothing translated: Common and Low Common read as plain speech, and a
         -- line can have no mapped words at low fluency. Fall through so the
@@ -1489,7 +1495,7 @@ local function speak(msg, chatType, channel)
         if accentAppliesTo(normalizeChatType(sendType)) then body = applyAccent(body, true) end
         publishDecode(body, marks, meta, langId, strength, sendType, channel)
         body = fit(Language.RestoreMarked(body, marks))
-        out = fit(composedTag(meta, langId) .. body)
+        out = fit(ns.OutgoingTag(meta, langId) .. body)
     else
         out = marked or msg
         if accentAppliesTo(normalizeChatType(sendType)) then out = applyAccent(out, true) end

@@ -792,7 +792,11 @@ end
 function V.RefreshAdvanced()
     if not V.advancedPanel then return end
     local d = db()
-    if fluencyCheck then fluencyCheck:SetChecked(d.tagFluency ~= false) end
+    if V.sendTagCheck then V.sendTagCheck:SetChecked(d.sendTags ~= false) end
+    if fluencyCheck then
+        fluencyCheck:SetChecked(d.tagFluency ~= false)
+        if fluencyCheck.SetEnabled then fluencyCheck:SetEnabled(d.sendTags ~= false) end
+    end
     if autoDisableCheck then autoDisableCheck:SetChecked(d.autoDisableInInstances ~= false) end
     if V.hideTagDropdown then
         local mode = V.HIDE_TAG_LABELS[d.hideTags] and d.hideTags or "off"
@@ -2820,13 +2824,22 @@ function V.BuildAdvanced()
     local speakHeader = sectionHeader(content, L["When you speak"])
     speakHeader:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -26)
 
-    -- The [Language] tag itself is always on (it's what lets other players
-    -- decode your speech reliably), so it isn't exposed as a setting. Only the
-    -- optional fluency adjective prefix is configurable.
+    V.sendTagCheck = Compat.CheckRow(content, L["Send the [Language] tag"],
+        L["Starts each line that has foreign words in it with the tongues it uses, "
+        .. "such as [Thalassian]. Untick it to send the words alone. Other Glyphic "
+        .. "players fluent in the tongue still read the line, but lose its colour, and "
+        .. "those who know only some of it can't decode any of it."])
+    Compat.PlaceRow(V.sendTagCheck.row, speakHeader, content, 0, 8)
+    V.sendTagCheck:SetScript("OnClick", function(self)
+        db().sendTags = self:GetChecked() and true or false
+        if fluencyCheck and fluencyCheck.SetEnabled then fluencyCheck:SetEnabled(db().sendTags) end
+        refreshPreview()
+    end)
+
     fluencyCheck = Compat.CheckRow(content, L["Show your fluency in the [Language] tag"],
         L["Adds how well you speak the tongue to the tag everyone sees: "
         .. "[Partial Orcish] instead of [Orcish]."])
-    Compat.PlaceRow(fluencyCheck.row, speakHeader, content, 0, 8)
+    Compat.PlaceRow(fluencyCheck.row, V.sendTagCheck.row, content)
     fluencyCheck:SetScript("OnClick", function(self)
         db().tagFluency = self:GetChecked() and true or false
         refreshPreview()
@@ -2879,8 +2892,8 @@ function V.BuildAdvanced()
     local hideRow = Compat.OptionRow(content, L["Hide [Language] tags"],
         L["Shows Glyphic speech without its [Language] tag in your own chat windows, "
         .. "on your own lines only or on everyone's. Only you see the difference: "
-        .. "lines still go out tagged, because that is how other players' Glyphic "
-        .. "knows to decode them. With the tag gone its colour goes too; "
+        .. "your lines still go out tagged unless you untick |cffffd200Send the "
+        .. "[Language] tag|r above. With the tag gone its colour goes too; "
         .. "|cffffd200Tint all speech|r on Chat Channels colours the words instead."])
     Compat.PlaceRow(hideRow, outputRow, content)
     V.hideTagDropdown = Compat.CreateDropdown(content, DROP_W)
