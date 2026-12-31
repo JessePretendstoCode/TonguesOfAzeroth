@@ -3,6 +3,9 @@
 All notable changes to Glyphic are documented here. The addon was called
 Tongues of Azeroth before 0.5.3.
 
+## [0.6.8.6]
+- **New:** lines sent in one of the game's own languages, such as Dwarvish, go out as typed; untick Leave the game's own languages alone (Advanced) to change that.
+
 ## [0.6.8.5]
 - **New:** untick Send the [Language] tag (Advanced) to send your speech without the tag; Glyphic players fluent in the tongue still read it.
 

@@ -2,9 +2,9 @@
 -- edit the changelog and re-run the tool.
 local _, ns = ...
 ns.WhatsNew = {
-    { title = "Changelog: 0.6.8.5", groups = {
+    { title = "Changelog: 0.6.8.6", groups = {
         { name = "Added", entries = {
-            { text = "Untick Send the [Language] tag (Advanced) to send your speech without the tag; Glyphic players fluent in the tongue still read it." },
+            { text = "Lines sent in one of the game's own languages, such as Dwarvish, go out as typed; untick Leave the game's own languages alone (Advanced) to change that." },
         } },
     } },
 }
